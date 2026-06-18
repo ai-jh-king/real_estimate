@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>청주 시세</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+<style>
+  :root{--up:#C8322A;--down:#1E5FC4;--ink:#1B2733;--muted:#5C6770;--teal:#0F766E;--line:rgba(99,120,128,.18);}
+  *{box-sizing:border-box;} html{-webkit-text-size-adjust:100%;}
+  body{margin:0;color:var(--ink);font-family:Pretendard,system-ui,-apple-system,sans-serif;min-height:100vh;
+    background:linear-gradient(180deg,#EAF3F1 0%,#EDF0F8 48%,#F4EDF6 100%);background-attachment:fixed;}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px 96px;}
+  .num{font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap;}
+  .card{background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.7);border-radius:16px;box-shadow:0 8px 26px rgba(30,64,90,.07);}
+  .sectit{font-weight:800;font-size:15px;margin:18px 2px 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;}
+  .ex{background:rgba(225,120,40,.14);color:#A85420;}
+  .sel{padding:9px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.72);font:inherit;font-size:14px;font-weight:600;color:var(--ink);width:100%;min-width:0;}
+  .filters{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:520px){.grid2{grid-template-columns:1fr;}}
+  .pager{display:flex;justify-content:center;align-items:center;gap:10px;padding:14px 0 2px;}
+  .pgbtn{border:1px solid var(--line);background:rgba(255,255,255,.72);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:8px 14px;border-radius:10px;cursor:pointer;}
+  .pgbtn:disabled{color:#AEB7BB;background:rgba(244,246,246,.55);cursor:default;}
+  .pgnum{font-size:13px;color:var(--muted);font-weight:600;min-width:62px;text-align:center;}
+  .inp{padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.72);font:inherit;font-size:15px;color:var(--ink);width:100%;}
+  .tog{border:1px solid var(--line);background:rgba(255,255,255,.6);color:var(--muted);font:inherit;font-size:13px;font-weight:600;padding:8px 12px;border-radius:10px;cursor:pointer;}
+  .tog.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+  table{width:100%;border-collapse:collapse;} th,td{text-align:left;padding:10px 7px;font-size:13.5px;border-bottom:1px solid rgba(99,120,128,.12);vertical-align:top;}
+  th{color:var(--muted);font-weight:600;font-size:12px;} tr:hover td{background:rgba(255,255,255,.4);}
+  .rankno{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;font-size:12px;font-weight:800;background:rgba(99,120,128,.12);color:var(--muted);flex:none;}
+  .rankno.top{background:var(--teal);color:#fff;}
+  .listrow{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(99,120,128,.12);font-size:13.5px;}
+  .listrow:last-child{border-bottom:none;}
+  .statusdot{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;white-space:nowrap;flex:none;}
+  .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.7);box-shadow:0 -6px 22px rgba(30,64,90,.08);z-index:50;}
+  .nav-inner{max-width:1040px;margin:0 auto;display:flex;}
+  .nav-btn{flex:1;border:none;background:none;font:inherit;padding:9px 0 11px;cursor:pointer;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;min-width:0;}
+  .nav-btn.on{color:var(--teal);}
+  @media(max-width:720px){.hide-sm{display:none;}.filters{grid-template-columns:1fr 1fr;}}
+  @media(max-width:380px){.nav-btn{font-size:10px;}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useMemo,useCallback} = React;
+const UP="#C8322A",DOWN="#1E5FC4",INK="#1A2128",MUTED="#5C6770",TEAL="#0F766E",LINE="#D6DBDB";
+const GU_NAME={"43111":"상당구","43112":"서원구","43113":"흥덕구","43114":"청원구"};
+const GU_FULL=c=>"청주시 "+(GU_NAME[c]||c);
+const TYPE_LABEL={apartment:"아파트",officetel:"오피스텔",rowhouse:"빌라",detached:"단독·다가구"};
+const DEAL_LABEL={trade:"매매",jeonse:"전세",wolse:"월세"};
+const PY=3.305785;
+const UnitCtx=React.createContext("m2");
+const useUnit=()=>React.useContext(UnitCtx);
+const fmtArea=(m2,unit)=>m2==null?"—":(unit==="py"?`${(m2/PY).toFixed(1)}평`:`${m2}㎡`);
+const API="";
+const _mem={};
+const safeStore={get(k){try{return localStorage.getItem(k);}catch(e){return _mem[k]??null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){_mem[k]=v;}}};
+function deviceId(){let id=safeStore.get("cj_device");if(!id){id="dev_"+Math.random().toString(36).slice(2)+Date.now().toString(36);safeStore.set("cj_device",id);}return id;}
+function getToken(){return safeStore.get("cj_token")||"";}
+function setToken(t){safeStore.set("cj_token",t||"");}
+function authHeader(){const t=getToken();return t?{Authorization:`Bearer ${t}`}:{};}
+const LOAN_PROFILE_KEY="cj_loan_profile";
+function loadLoanProfile(){try{const v=safeStore.get(LOAN_PROFILE_KEY);return v?JSON.parse(v):null;}catch(e){return null;}}
+function saveLoanProfile(p){try{safeStore.set(LOAN_PROFILE_KEY,JSON.stringify(p));}catch(e){}}
+function clearLoanProfile(){try{safeStore.set(LOAN_PROFILE_KEY,"");}catch(e){}}
+const favId=it=>`${it.complex_name||it.name||""}__${it.lawd_cd||""}__${it.property_type||""}`;
+
+/* ---------- 데모 폴백 ---------- */
+const DEMO_TX=[
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"trade",complex_name:"샘플센트럴파크",dong:"가경동",exclusive_area:101.2,floor:22,contract_date:"2025-11-13",deal_amount:44500,price_per_m2:440,is_sample:true},
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"trade",complex_name:"샘플리버뷰",dong:"복대동",exclusive_area:84.9,floor:15,contract_date:"2025-11-12",deal_amount:34880,price_per_m2:411,is_sample:true},
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"trade",complex_name:"샘플리버뷰",dong:"복대동",exclusive_area:84.97,floor:8,contract_date:"2025-10-20",deal_amount:35200,price_per_m2:414,is_sample:true},
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"trade",complex_name:"샘플리버뷰",dong:"복대동",exclusive_area:84.9,floor:20,contract_date:"2025-09-28",deal_amount:35600,price_per_m2:419,is_sample:true},
+ {lawd_cd:"43111",property_type:"apartment",deal_type:"trade",complex_name:"샘플그린아파트",dong:"용암동",exclusive_area:84.97,floor:12,contract_date:"2025-11-05",deal_amount:31920,price_per_m2:376,is_sample:true},
+ {lawd_cd:"43112",property_type:"apartment",deal_type:"trade",complex_name:"샘플파크자이",dong:"분평동",exclusive_area:74.5,floor:18,contract_date:"2025-11-08",deal_amount:29840,price_per_m2:401,is_sample:true},
+ {lawd_cd:"43114",property_type:"apartment",deal_type:"trade",complex_name:"샘플숲속마을",dong:"내수읍",exclusive_area:59.8,floor:5,contract_date:"2025-11-04",deal_amount:27620,price_per_m2:462,is_sample:true},
+ {lawd_cd:"43113",property_type:"officetel",deal_type:"trade",complex_name:"샘플테크노폴리스",dong:"강서동",exclusive_area:29.7,floor:14,contract_date:"2025-11-11",deal_amount:12400,price_per_m2:418,is_sample:true},
+ {lawd_cd:"43114",property_type:"rowhouse",deal_type:"trade",complex_name:"샘플빌라",dong:"오창읍",exclusive_area:49.5,floor:3,contract_date:"2025-11-01",deal_amount:14200,price_per_m2:287,is_sample:true},
+ {lawd_cd:"43111",property_type:"detached",deal_type:"trade",complex_name:null,dong:"남일면",exclusive_area:112.3,floor:null,contract_date:"2025-09-14",deal_amount:26000,price_per_m2:232,is_sample:true},
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"jeonse",complex_name:"샘플리버뷰",dong:"복대동",exclusive_area:59.92,floor:9,contract_date:"2025-11-03",deposit:23000,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"jeonse",complex_name:"샘플센트럴파크",dong:"가경동",exclusive_area:84.9,floor:11,contract_date:"2025-11-07",deposit:31000,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43111",property_type:"apartment",deal_type:"jeonse",complex_name:"샘플그린아파트",dong:"용암동",exclusive_area:84.97,floor:7,contract_date:"2025-11-02",deposit:26500,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43112",property_type:"apartment",deal_type:"jeonse",complex_name:"샘플파크자이",dong:"분평동",exclusive_area:74.5,floor:14,contract_date:"2025-10-29",deposit:24800,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43114",property_type:"apartment",deal_type:"jeonse",complex_name:"샘플숲속마을",dong:"내수읍",exclusive_area:59.8,floor:3,contract_date:"2025-10-25",deposit:18500,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43113",property_type:"officetel",deal_type:"jeonse",complex_name:"샘플테크노폴리스",dong:"강서동",exclusive_area:29.7,floor:8,contract_date:"2025-11-06",deposit:11000,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"wolse",complex_name:"샘플리버뷰",dong:"복대동",exclusive_area:59.92,floor:4,contract_date:"2025-11-09",deposit:5000,monthly_rent:65,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43113",property_type:"apartment",deal_type:"wolse",complex_name:"샘플센트럴파크",dong:"가경동",exclusive_area:84.9,floor:6,contract_date:"2025-11-04",deposit:10000,monthly_rent:90,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43111",property_type:"apartment",deal_type:"wolse",complex_name:"샘플그린아파트",dong:"용암동",exclusive_area:59.8,floor:2,contract_date:"2025-10-31",deposit:3000,monthly_rent:55,price_per_m2:null,is_sample:true},
+ {lawd_cd:"43113",property_type:"officetel",deal_type:"wolse",complex_name:"샘플테크노폴리스",dong:"강서동",exclusive_area:29.7,floor:10,contract_date:"2025-11-08",deposit:1000,monthly_rent:48,price_per_m2:null,is_sample:true}
+];
+const mapTrade=(t,rank)=>({rank,complex_name:t.complex_name,gu:GU_FULL(t.lawd_cd),lawd_cd:t.lawd_cd,dong:t.dong,property_type:t.property_type,
+ exclusive_area:t.exclusive_area,floor:t.floor,contract_date:t.contract_date,deal_amount:t.deal_amount,
+ price_per_m2:t.price_per_m2,pyeong_unit:Math.round(t.deal_amount/(t.exclusive_area/PY)),is_sample:true});
+const DEMO_ACTIVE=[
+ {rank:1,code:"43111",name:"청주시 상당구",recent_count:2,total_count:6,recent_month:"2025-11"},
+ {rank:2,code:"43113",name:"청주시 흥덕구",recent_count:1,total_count:4,recent_month:"2025-11"},
+ {rank:3,code:"43112",name:"청주시 서원구",recent_count:1,total_count:4,recent_month:"2025-11"},
+ {rank:4,code:"43114",name:"청주시 청원구",recent_count:1,total_count:4,recent_month:"2025-11"}];
+const DEMO_MOVERS=[
+ {rank:1,complex_name:"샘플그린아파트",gu:"청주시 상당구",change_pct:1.5,direction:"up",prev_amount:31240,latest_amount:31710,is_sample:true},
+ {rank:2,complex_name:"샘플리버뷰",gu:"청주시 흥덕구",change_pct:1.0,direction:"up",prev_amount:34520,latest_amount:34880,is_sample:true},
+ {rank:3,complex_name:"샘플숲속마을",gu:"청주시 청원구",change_pct:-0.2,direction:"down",prev_amount:27680,latest_amount:27620,is_sample:true}];
+const DEMO_HIGH=[
+ {complex_name:"샘플리버뷰",gu:"청주시 흥덕구",area_label:"중형 (60~85㎡)",latest_amount:34880,prev_high:34520,change_pct:1.0,month:"2025-11",is_sample:true},
+ {complex_name:"샘플그린아파트",gu:"청주시 상당구",area_label:"중형 (60~85㎡)",latest_amount:31920,prev_high:31680,change_pct:0.8,month:"2025-11",is_sample:true}];
+function demoRanking(type,band="all"){
+ const bk=a=>a==null?null:(a<60?"small":a<85?"medium":"large");
+ let base=DEMO_TX.filter(t=>t.deal_type==="trade"&&(type==="all"||t.property_type===type));
+ if(band&&band!=="all")base=base.filter(t=>bk(t.exclusive_area)===band);
+ return {property_type:type,area_band:band,
+  top_trades:[...base].sort((a,b)=>b.deal_amount-a.deal_amount).map((t,i)=>mapTrade(t,i+1)),
+  top_by_ppm:[...base].map(t=>({t,pp:Math.round(t.deal_amount/(t.exclusive_area/PY))})).sort((a,b)=>b.pp-a.pp).map((o,i)=>({...mapTrade(o.t,i+1),pyeong_unit:o.pp})),
+  active_regions:DEMO_ACTIVE,top_movers:DEMO_MOVERS,newly_high:DEMO_HIGH,
+  newly_low:[{complex_name:"샘플숲속마을",gu:"청주시 청원구",area_label:"소형 (~60㎡)",latest_amount:27620,prev_low:27680,change_pct:-0.2,month:"2025-11",is_sample:true}]};
+}
+const GU_NAMES={43111:"상당구",43112:"서원구",43113:"흥덕구",43114:"청원구"};
+function demoBoard(){
+ const tr=DEMO_TX.filter(t=>t.deal_type==="trade"&&t.deal_amount);
+ const gu_ranking=Object.keys(GU_NAMES).map(code=>{
+  const rs=tr.filter(t=>String(t.lawd_cd)===code);
+  const amts=rs.map(r=>r.deal_amount).sort((a,b)=>a-b);
+  const pys=rs.filter(r=>r.exclusive_area).map(r=>Math.round(r.deal_amount/(r.exclusive_area/PY))).sort((a,b)=>a-b);
+  return {code,gu:GU_NAMES[code],name:"청주시 "+GU_NAMES[code],
+   median_mae:amts.length?amts[Math.floor(amts.length/2)]:null,
+   median_pyeong:pys.length?pys[Math.floor(pys.length/2)]:null,count:amts.length,month_count:rs.length,low_sample:amts.length<3};
+ }).sort((a,b)=>(b.median_pyeong||0)-(a.median_pyeong||0));
+ const bk=a=>a==null?null:(a<60?"s":a<85?"m":"l");
+ const recent_by_gu=Object.keys(GU_NAMES).map(code=>{
+  const rs=tr.filter(t=>String(t.lawd_cd)===code);
+  const gmax={}; rs.forEach(t=>{const k=(t.complex_name||"")+"|"+bk(t.exclusive_area);gmax[k]=gmax[k]||{max:0,n:0};gmax[k].max=Math.max(gmax[k].max,t.deal_amount);gmax[k].n++;});
+  return {gu:GU_NAMES[code],name:"청주시 "+GU_NAMES[code],code,
+   items:rs.slice().sort((a,b)=>(b.contract_date||"").localeCompare(a.contract_date||"")).slice(0,12)
+    .sort((a,b)=>b.deal_amount-a.deal_amount).slice(0,4)
+    .map(t=>{const g=gmax[(t.complex_name||"")+"|"+bk(t.exclusive_area)];
+     return {complex_name:t.complex_name,lawd_cd:t.lawd_cd,property_type:t.property_type,dong:t.dong,exclusive_area:t.exclusive_area,floor:t.floor,contract_date:t.contract_date,deal_amount:t.deal_amount,is_high:!!t.complex_name&&g.n>=2&&t.deal_amount>=g.max,is_sample:true};})};
+ });
+ const months=["2025-06","2025-07","2025-08","2025-09","2025-10","2025-11"];
+ const guSeries=Object.keys(GU_NAMES).map(code=>{
+  const base={43111:31900,43112:30200,43113:34200,43114:27600}[code];
+  return {code,name:"청주시 "+GU_NAMES[code],values:months.map((m,i)=>Math.round(base*(1+i*0.004)))};});
+ const order={}; gu_ranking.forEach((g,i)=>order[g.code]=i);
+ recent_by_gu.sort((a,b)=>(order[a.code]??9)-(order[b.code]??9));
+ guSeries.sort((a,b)=>(order[a.code]??9)-(order[b.code]??9));
+ const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor((s.length-1)/2)]:null;};
+ const lmG={}; tr.forEach(t=>{if(!t.complex_name)return;const k=t.complex_name+"|"+t.lawd_cd;(lmG[k]=lmG[k]||[]).push(t);});
+ const landmark=Object.values(lmG).map(rs=>{
+  const ppms=rs.filter(r=>r.exclusive_area).map(r=>Math.round(r.deal_amount/(r.exclusive_area/PY)));
+  const areas=rs.filter(r=>r.exclusive_area).map(r=>r.exclusive_area);
+  return {name:rs[0].complex_name,code:rs[0].lawd_cd,gu:GU_NAMES[rs[0].lawd_cd],dong:rs[0].dong,
+   price:med(rs.map(r=>r.deal_amount)),ppm:ppms.length?med(ppms):null,area:areas.length?areas[0]:null,count:rs.length,is_sample:true};
+ }).sort((a,b)=>b.price-a.price).slice(0,5).map((a,i)=>({...a,rank:i+1}));
+ const BANDS=[["small","소형 (~60㎡)"],["medium","중형 (60~85㎡)"],["large","대형 (85㎡~)"]];
+ const bandOf=a=>a==null?null:(a<60?"small":a<85?"medium":"large");
+ const landmark_by_band=BANDS.map(([k,label])=>{
+  const g={}; tr.filter(t=>t.complex_name&&bandOf(t.exclusive_area)===k).forEach(t=>{const key=t.complex_name+"|"+t.lawd_cd;(g[key]=g[key]||[]).push(t);});
+  const items=Object.values(g).map(rs=>{
+   const ppms=rs.filter(r=>r.exclusive_area).map(r=>Math.round(r.deal_amount/(r.exclusive_area/PY)));
+   const areas=rs.filter(r=>r.exclusive_area).map(r=>r.exclusive_area);
+   return {name:rs[0].complex_name,code:rs[0].lawd_cd,gu:GU_NAMES[rs[0].lawd_cd],dong:rs[0].dong,
+    price:med(rs.map(r=>r.deal_amount)),ppm:ppms.length?med(ppms):null,area:areas.length?areas[0]:null,count:rs.length,is_sample:true};
+  }).sort((a,b)=>b.price-a.price).slice(0,5).map((a,i)=>({...a,rank:i+1}));
+  return {key:k,label,items};
+ });
+ const recent_by_band=BANDS.map(([k,label])=>{
+  const rs=tr.filter(t=>bandOf(t.exclusive_area)===k);
+  const gmax={}; rs.forEach(t=>{const key=(t.complex_name||"")+"|"+bandOf(t.exclusive_area);gmax[key]=gmax[key]||{max:0,n:0};gmax[key].max=Math.max(gmax[key].max,t.deal_amount);gmax[key].n++;});
+  const items=rs.slice().sort((a,b)=>(b.contract_date||"").localeCompare(a.contract_date||"")).slice(0,30)
+   .sort((a,b)=>b.deal_amount-a.deal_amount).slice(0,5)
+   .map(t=>{const g=gmax[(t.complex_name||"")+"|"+bandOf(t.exclusive_area)];
+    return {complex_name:t.complex_name,lawd_cd:t.lawd_cd,gu:GU_NAMES[t.lawd_cd],property_type:t.property_type,dong:t.dong,exclusive_area:t.exclusive_area,floor:t.floor,contract_date:t.contract_date,deal_amount:t.deal_amount,is_high:!!t.complex_name&&g.n>=2&&t.deal_amount>=g.max,is_sample:true};});
+  return {key:k,label,items};
+ });
+ return {city_trend:{months,values:[33600,33850,34100,34050,34400,34880],contains_sample_data:true},
+  property_type:"apartment",landmark,landmark_by_band,recent_by_band,
+  gu_trend:{months,series:guSeries,contains_sample_data:true},gu_ranking,recent_by_gu,
+  gu_order:gu_ranking.map(g=>g.code),
+  volume:{month:"2025-11",count:5,prev_count:5,dM:0},contains_sample_data:true};
+}
+function demoHeatmap(type){
+ const CENT={"43111":[36.6285,127.5060],"43112":[36.6005,127.4760],"43113":[36.6360,127.4280],"43114":[36.6720,127.4880]};
+ const base=DEMO_TX.filter(t=>t.deal_type==="trade"&&t.deal_amount&&t.exclusive_area&&t.complex_name&&(type==="all"||t.property_type===type));
+ const g={}; base.forEach(t=>{(g[t.complex_name]=g[t.complex_name]||[]).push(t);});
+ const pts=Object.keys(g).map(name=>{const rs=g[name];const pys=rs.map(r=>Math.round(r.deal_amount/(r.exclusive_area/PY))).sort((a,b)=>a-b);
+  return {complex_name:name,lawd_cd:rs[0].lawd_cd,gu:GU_FULL(rs[0].lawd_cd),dong:rs[0].dong,property_type:rs[0].property_type,
+   lat:null,lng:null,median_pyeong:pys[Math.floor(pys.length/2)],count:rs.length};});
+ const vals=pts.map(p=>p.median_pyeong);
+ const gg={}; base.forEach(t=>{const v=Math.round(t.deal_amount/(t.exclusive_area/PY));(gg[t.lawd_cd]=gg[t.lawd_cd]||[]).push(v);});
+ const districts=Object.keys(gg).filter(c=>CENT[c]).map(c=>{const ar=gg[c].slice().sort((a,b)=>a-b);
+  return {lawd_cd:c,gu:GU_FULL(c),lat:CENT[c][0],lng:CENT[c][1],median_pyeong:ar[Math.floor(ar.length/2)],count:ar.length,level:"district"};}).sort((a,b)=>b.median_pyeong-a.median_pyeong);
+ const dvals=districts.map(d=>d.median_pyeong);
+ return {points:pts,districts,
+  district_min:dvals.length?Math.min(...dvals):null,district_max:dvals.length?Math.max(...dvals):null,
+  min_pyeong:vals.length?Math.min(...vals):null,max_pyeong:vals.length?Math.max(...vals):null,total:pts.length};
+}
+const DEMO_FEED={pulse:{property_type:"apartment",median_pyeong:1207,median_pyeong_medium:1207,count:18,
+  volume:{month:"2025-11",count:5,prev_count:5,dM:0},active_top:DEMO_ACTIVE[0]},
+ data_pending:true,notice:"청약·분양·뉴스·정책은 준비중입니다. 아래는 예시 데이터입니다.",
+ subscriptions:[
+  {name:"[예시] 청주 OO지구 1단지",location:"청주시 흥덕구",period:"2025-12-01 ~ 12-03",units:480,price:"최고 5.2억",status:"접수예정",competition_range:null,min_score:null,
+   house_types:[{type:"84A",units:220,price:"4.9억",competition:null,min_score:null},{type:"84B",units:180,price:"5.0억",competition:null,min_score:null},{type:"101",units:80,price:"5.2억",competition:null,min_score:null}],is_sample:true},
+  {name:"[예시] 청주 OO지구 2단지",location:"청주시 청원구",period:"2025-11-18 ~ 11-20",units:320,price:"최고 4.1억",status:"접수중",competition_range:[3.2,18.5],min_score:54,
+   house_types:[{type:"59",units:120,price:"2.9억",competition:"18.5:1",min_score:62,avg_score:68},{type:"84",units:200,price:"4.1억",competition:"3.2:1",min_score:54,avg_score:59}],is_sample:true},
+  {name:"[예시] OO오피스텔",location:"청주시 서원구",period:"2025-11-05 ~ 11-06",units:150,price:"최고 1.8억",status:"마감",competition_range:[1.1,2.3],min_score:null,
+   house_types:[{type:"전용 24",units:90,price:"1.2억",competition:"1.1:1",min_score:null},{type:"전용 33",units:60,price:"1.8억",competition:"2.3:1",min_score:null}],is_sample:true}],
+ news:[
+  {title:"[예시] 청주 아파트 거래량, 전월 대비 변동",source:"예시뉴스",date:"2025-11-14",url:"#",is_sample:true},
+  {title:"[예시] 흥덕구 신규 분양 일정 공개",source:"예시뉴스",date:"2025-11-12",url:"#",is_sample:true},
+  {title:"[예시] 청주 전세가율 동향",source:"예시뉴스",date:"2025-11-10",url:"#",is_sample:true}],
+ policies:[
+  {title:"[예시] 생애최초 주택구입 지원 안내",summary:"대상·한도·신청 방법 요약(예시).",source:"국토교통부(예시)",date:"2025-11-01",is_sample:true},
+  {title:"[예시] 디딤돌·보금자리론 금리 안내",summary:"정책대출 금리·자격 요건 요약(예시).",source:"한국주택금융공사(예시)",date:"2025-10-28",is_sample:true}]};
+const DEMO={contains_sample_data:true,feed:DEMO_FEED,ranking:demoRanking("apartment"),tx:DEMO_TX,board:demoBoard()};
+
+/* ---------- helpers ---------- */
+const eok=m=>m==null?"—":(m/10000).toFixed(2)+"억";
+const won=m=>m==null?"—":m.toLocaleString("ko-KR")+"만원";
+const pyeong=v=>v==null?"—":v.toLocaleString("ko-KR")+"만원/평";
+const guOf=n=>(n||"").replace("청주시 ","");
+const distM=m=>m==null?"":(m<1000?`${m}m`:`${(m/1000).toFixed(1)}km`);
+function Delta({v}){if(v==null)return <span style={{color:MUTED,fontWeight:600}}>—</span>;
+ const up=v>=0;return <span className="num" style={{color:up?UP:DOWN,fontWeight:700}}>{up?"▲":"▼"} {Math.abs(v).toFixed(1)}%</span>;}
+function ChangeChip({pct,dir}){if(pct==null)return <span style={{color:MUTED}}>—</span>;
+ const c=(dir==="up"||pct>=0)?UP:DOWN;return <span className="num" style={{color:c,fontWeight:800}}>{pct>=0?"▲":"▼"}{Math.abs(pct).toFixed(1)}%</span>;}
+function ExBadge(){return <span className="pill ex">예시</span>;}
+function Empty({children}){return <div style={{padding:28,textAlign:"center",color:MUTED,fontSize:13.5}}>{children}</div>;}
+function Card({label,big,sub}){
+ return <div className="card" style={{padding:18}}>
+  <div style={{fontSize:13,color:MUTED}}>{label}</div>
+  <div className="num" style={{fontSize:24,fontWeight:800,marginTop:6}}>{big}</div>
+  {sub&&<div style={{fontSize:12,color:MUTED,marginTop:4}}>{sub}</div>}
+ </div>;
+}
+function DMetric({label,val,sub}){
+ return <div style={{minWidth:0}}>
+  <div style={{fontSize:11.5,color:MUTED}}>{label}</div>
+  <div className="num" style={{fontSize:16,fontWeight:800,marginTop:2}}>{val}</div>
+  {sub&&<div className="num" style={{fontSize:11,color:MUTED,marginTop:1}}>{sub}</div>}
+ </div>;
+}
+function Pager({page,setPage,total,per}){
+ const pages=Math.max(1,Math.ceil(total/per));
+ if(pages<=1)return null;
+ return <div className="pager">
+  <button className="pgbtn" disabled={page<=1} onClick={()=>setPage(p=>Math.max(1,p-1))}>‹ 이전</button>
+  <span className="pgnum">{page} / {pages}</span>
+  <button className="pgbtn" disabled={page>=pages} onClick={()=>setPage(p=>Math.min(pages,p+1))}>다음 ›</button>
+ </div>;
+}
+
+/* 라인 아이콘 (이모지 대체) */
+function Icon({name,active,size=24}){
+ const c=active?TEAL:"#9aa3a8";
+ const p={width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:c,strokeWidth:active?2.3:2,strokeLinecap:"round",strokeLinejoin:"round"};
+ if(name==="home")return <svg {...p}><path d="M3 11.4 12 4l9 7.4"/><path d="M5.5 9.8V20h13V9.8"/></svg>;
+ if(name==="rank")return <svg {...p}><path d="M5.5 21V11"/><path d="M12 21V4.5"/><path d="M18.5 21v-6.5"/></svg>;
+ if(name==="search")return <svg {...p}><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-3.4-3.4"/></svg>;
+ if(name==="price")return <svg {...p}><path d="M4 15l4.5-4.5 3 3L20 6"/><path d="M20 10.5V6h-4.5"/></svg>;
+ if(name==="build")return <svg {...p}><path d="M4 21V7l7-3v17"/><path d="M11 21V10l7 3v8"/><path d="M7.5 8.5v0M7.5 12v0M7.5 15.5v0"/></svg>;
+ if(name==="news")return <svg {...p}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>;
+ if(name==="doc")return <svg {...p}><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M10 17h5"/></svg>;
+ if(name==="map")return <svg {...p}><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>;
+ if(name==="loan")return <svg {...p}><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l3.5 5 3.5-5M8.5 13h7M8.5 15.5h7"/></svg>;
+ if(name==="listing")return <svg {...p}><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9.5V20h12V9.5"/><rect x="10" y="13" width="4" height="7"/></svg>;
+ if(name==="camera")return <svg {...p}><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>;
+ if(name==="phone")return <svg {...p}><path d="M5 4h4l1.5 4-2 1.5a11 11 0 0 0 5 5l1.5-2 4 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>;
+ if(name==="star")return <svg {...p} fill={active?TEAL:"none"} stroke={active?TEAL:"#9aa3a8"}><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 17l-5.2 2.7 1-5.8L3.6 9.7l5.8-.8z"/></svg>;
+ if(name==="board")return <svg {...p}><path d="M4 5h16v11H10l-4 3v-3H4z"/><path d="M8 9h8M8 12h5"/></svg>;
+ if(name==="heart")return <svg {...p} fill={active?UP:"none"} stroke={active?UP:"#9aa3a8"}><path d="M12 20s-7-4.6-9.2-9C1.3 8 3 4.8 6.2 4.8c1.9 0 3.1 1.1 3.8 2.2.7-1.1 1.9-2.2 3.8-2.2 3.2 0 4.9 3.2 3.4 6.2C19 15.4 12 20 12 20Z"/></svg>;
+ if(name==="bell")return <svg {...p}><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6Z"/><path d="M10.5 19a1.8 1.8 0 0 0 3 0"/></svg>;
+ if(name==="bookmark")return <svg {...p} fill={active?TEAL:"none"} stroke={active?TEAL:"#9aa3a8"}><path d="M7 4h10v16l-5-3.2L7 20z"/></svg>;
+ return null;
+}
+function SecTitle({icon,children}){
+ return <div style={{display:"flex",alignItems:"center",gap:7,fontWeight:800,fontSize:15,margin:"20px 2px 8px"}}>
+  <Icon name={icon} active size={18}/>{children}</div>;
+}
+
+/* ====================== 매물(등록 매물 · UGC) ====================== */
+const LP_DEALS=[["trade","매매"],["jeonse","전세"],["wolse","월세"]];
+const LP_PROPS=[["apartment","아파트"],["officetel","오피스텔"],["rowhouse","빌라·연립"],["detached","단독·다가구"],["oneroom","원룸·기타"]];
+const LP_PROP=Object.fromEntries(LP_PROPS);
+const LP_DEAL=Object.fromEntries(LP_DEALS);
+const DIRECTIONS=["남향","남동향","남서향","동향","서향","북향","북동향","북서향"];
+const DEAL_COLOR={trade:TEAL,jeonse:"#1E5FC4",wolse:"#9A6B00"};
+const INP={width:"100%",border:"1px solid #dfe5e5",borderRadius:9,padding:"9px 11px",fontSize:14,background:"#fff",boxSizing:"border-box"};
+function listingPrice(x){
+ if(x.deal_type==="wolse")return `보증 ${eok(x.deposit)} / 월 ${x.monthly_rent}만`;
+ if(x.deal_type==="jeonse")return `전세 ${eok(x.price)}`;
+ return eok(x.price);
+}
+const DEMO_LISTINGS=[
+ {id:9001,source:"listing",poster_role:"agent",title:"가경아이파크 4단지 로열층 급매",deal_type:"trade",property_type:"apartment",lawd_cd:"43113",gu:"흥덕구",dong:"가경동",complex_name:"가경아이파크 4단지",exclusive_area:84.9,supply_area:112.3,floor:15,total_floor:25,rooms:3,baths:2,direction:"남향",price:46500,maintenance_fee:18,maintenance_items:"청소·경비·승강기",move_in_date:"즉시입주",approval_date:"2019-03",options:"냉장고,에어컨,붙박이장",description:"남향 로열층, 채광 우수. 인근 초등학교 도보 5분. 단지 내 상가·주차 여유.",photos:[],agent_office:"가경공인중개사사무소",agent_name:"홍길동",agent_reg_no:"43113-2024-00012",agent_phone:"043-000-0000",agent_address:"청주시 흥덕구 가경로 00",is_sample:true,created_at:"2026-06-15T09:00:00"},
+ {id:9002,source:"listing",poster_role:"user",title:"복대동 신축 오피스텔 월세 (개인 직거래)",deal_type:"wolse",property_type:"officetel",lawd_cd:"43113",gu:"흥덕구",dong:"복대동",complex_name:null,exclusive_area:23.1,supply_area:43.0,floor:7,total_floor:15,rooms:1,baths:1,direction:"동향",deposit:1000,monthly_rent:55,maintenance_fee:7,maintenance_items:"인터넷·수도 포함",move_in_date:"2026-07-01",approval_date:"2022-05",options:"풀옵션",description:"역세권 풀옵션 원룸형. 직거래 환영합니다.",photos:[],agent_phone:"010-0000-0000",is_sample:true,created_at:"2026-06-16T14:00:00"},
+ {id:9003,source:"listing",poster_role:"agent",title:"용암동 빌라 전세 · 주차가능",deal_type:"jeonse",property_type:"rowhouse",lawd_cd:"43111",gu:"상당구",dong:"용암동",complex_name:null,exclusive_area:59.8,supply_area:72.0,floor:2,total_floor:4,rooms:3,baths:1,direction:"남동향",price:16500,maintenance_fee:5,move_in_date:"협의",approval_date:"2015-08",options:"가스레인지",description:"조용한 주택가, 세대당 1주차 가능. 채광 양호.",photos:[],agent_office:"용암공인중개사사무소",agent_name:"김중개",agent_reg_no:"43111-2023-00077",agent_phone:"043-111-1111",agent_address:"청주시 상당구 용암로 00",is_sample:true,created_at:"2026-06-14T11:00:00"}
+];
+
+function ListingThumb({photo,size=104}){
+ return <div style={{width:size,height:size,flex:"none",background:"#EEF1F1",backgroundImage:photo?`url(${photo})`:"none",backgroundSize:"cover",backgroundPosition:"center",display:"flex",alignItems:"center",justifyContent:"center"}}>{!photo&&<Icon name="camera" size={26}/>}</div>;
+}
+function ListingCard({x,onOpen}){
+ const unit=useUnit();
+ const photo=(x.photos&&x.photos[0])||null;
+ return (<div className="card" style={{padding:0,overflow:"hidden",marginBottom:10,cursor:"pointer"}} onClick={()=>onOpen(x)}>
+  <div style={{display:"flex"}}>
+   <ListingThumb photo={photo}/>
+   <div style={{minWidth:0,padding:"10px 12px",flex:1}}>
+    <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+     <span className="pill" style={{background:"rgba(15,118,110,.12)",color:DEAL_COLOR[x.deal_type]||TEAL,fontWeight:800}}>{LP_DEAL[x.deal_type]}</span>
+     <span style={{fontWeight:800,fontSize:15}} className="num">{listingPrice(x)}</span>
+     {x.is_sample&&<span className="pill ex">예시</span>}
+    </div>
+    <div style={{fontWeight:700,marginTop:3,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.title}</div>
+    <div style={{fontSize:12,color:MUTED,marginTop:2}}>{LP_PROP[x.property_type]} · {x.gu}{x.dong?` ${x.dong}`:""}{x.exclusive_area?` · 전용 ${fmtArea(x.exclusive_area,unit)}`:""}{x.floor?` · ${x.floor}/${x.total_floor||"—"}층`:""}</div>
+    <div style={{fontSize:11.5,color:MUTED,marginTop:3}}>{x.poster_role==="agent"?(x.agent_office||"중개사무소"):"개인 직거래"} · {(x.created_at||"").slice(0,10)}</div>
+   </div>
+  </div>
+ </div>);
+}
+function LField({label,req,children}){
+ return <div style={{marginBottom:11}}>
+  <div style={{fontSize:12,color:MUTED,fontWeight:600,marginBottom:4}}>{label}{req&&<span style={{color:UP}}> *</span>}</div>
+  {children}</div>;
+}
+function FormHead({children}){return <div style={{fontWeight:800,fontSize:14,margin:"18px 2px 8px",color:INK}}>{children}</div>;}
+function ListingForm({onCancel,onCreated,account}){
+ const [role,setRole]=useState(account?account.role:"agent");
+ const [deal,setDeal]=useState("trade"),[prop,setProp]=useState("apartment");
+ const [title,setTitle]=useState("");
+ const [gu,setGu]=useState("43113"),[dong,setDong]=useState(""),[cpx,setCpx]=useState(""),[addr,setAddr]=useState("");
+ const [area,setArea]=useState(""),[sup,setSup]=useState(""),[floor,setFloor]=useState(""),[tfloor,setTfloor]=useState("");
+ const [rooms,setRooms]=useState(""),[baths,setBaths]=useState(""),[dir,setDir]=useState("");
+ const [price,setPrice]=useState(""),[dep,setDep]=useState(""),[rent,setRent]=useState("");
+ const [mfee,setMfee]=useState(""),[mitems,setMitems]=useState(""),[movein,setMovein]=useState(""),[approval,setApproval]=useState(""),[opts,setOpts]=useState("");
+ const [desc,setDesc]=useState(""),[photos,setPhotos]=useState([]),[uploading,setUploading]=useState(false);
+ const [office,setOffice]=useState(""),[aname,setAname]=useState(""),[areg,setAreg]=useState(""),[phone,setPhone]=useState(""),[aaddr,setAaddr]=useState("");
+ const [err,setErr]=useState(""),[busy,setBusy]=useState(false);
+ const onPhotos=e=>{const files=[...e.target.files].slice(0,12);e.target.value="";
+  if(!files.length)return;
+  setUploading(true);
+  Promise.all(files.map(async f=>{
+   try{const fd=new FormData();fd.append("file",f);
+    const r=await fetch(`${API}/listings/upload`,{method:"POST",body:fd});
+    if(r.ok){const j=await r.json();if(j&&j.url)return j.url;}
+   }catch(_){}
+   // 폴백(오프라인/스토리지 미구성): 데이터URL로 미리보기·등록
+   return await new Promise(res=>{const rd=new FileReader();rd.onload=()=>res(rd.result);rd.readAsDataURL(f);});
+  })).then(urls=>{setPhotos(p=>[...p,...urls].slice(0,12));setUploading(false);}).catch(()=>setUploading(false));
+ };
+ const submit=async()=>{
+  const e=[];
+  if(!title.trim())e.push("제목");
+  if(deal!=="wolse"&&!price)e.push(deal==="trade"?"매매가":"전세보증금");
+  if(deal==="wolse"&&(!dep||!rent))e.push("보증금/월세");
+  if(!phone.trim())e.push("연락처");
+  if(role==="agent"){if(!office.trim())e.push("중개사무소명");if(!aname.trim())e.push("중개사 성명");if(!areg.trim())e.push("등록번호");if(!aaddr.trim())e.push("사무소 소재지");}
+  if(e.length){setErr(e.join(", ")+" 항목을 확인하세요.");return;}
+  setErr("");setBusy(true);
+  const body={device_id:deviceId(),poster_role:role,title:title.trim(),deal_type:deal,property_type:prop,lawd_cd:gu,
+   dong_name:dong||null,complex_name:cpx||null,address_detail:addr||null,
+   exclusive_area:area?+area:null,supply_area:sup?+sup:null,floor:floor?+floor:null,total_floor:tfloor?+tfloor:null,
+   rooms:rooms?+rooms:null,baths:baths?+baths:null,direction:dir||null,
+   price:deal!=="wolse"?(price?+price:null):null,deposit:deal==="wolse"?(dep?+dep:null):null,monthly_rent:deal==="wolse"?(rent?+rent:null):null,
+   maintenance_fee:mfee?+mfee:null,maintenance_items:mitems||null,move_in_date:movein||null,approval_date:approval||null,options:opts||null,
+   description:desc||null,photos,
+   agent_office:office||null,agent_name:aname||null,agent_reg_no:areg||null,agent_phone:phone||null,agent_address:aaddr||null};
+  try{const r=await fetch(`${API}/listings`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify(body)});
+   if(!r.ok){const j=await r.json().catch(()=>({}));setErr([].concat(j.detail||"등록에 실패했습니다.").join(", "));setBusy(false);return;}
+   const j=await r.json();onCreated(j.item);}
+  catch(_e){ onCreated({...body,id:Date.now(),source:"listing",gu:GU_NAME[gu],dong,is_sample:false,created_at:new Date().toISOString()}); }
+ };
+ const Sel=({value,set,opts})=>(<select className="sel" style={{width:"100%"}} value={value} onChange={e=>set(e.target.value)}>{opts.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>);
+ return (<div style={{marginTop:6}}>
+  <BackBtn onBack={onCancel}/>
+  <div style={{fontSize:19,fontWeight:800,margin:"6px 2px 0"}}>매물 등록</div>
+  <Notice><b>표시·광고 명시사항</b>(국토부 고시) 기준 항목입니다. 개업공인중개사는 사무소 정보가 필수이며, 허위·과장 광고는 공인중개사법상 제재 대상입니다. 본 서비스는 게시판으로 중개행위를 하지 않습니다.</Notice>
+
+  <div className="card" style={{padding:"14px 14px 16px",marginTop:10}}>
+   <LField label="등록 주체" req>
+    <div style={{display:"flex",gap:8}}>
+     <button className={"tog "+(role==="agent"?"on":"")} onClick={()=>setRole("agent")}>중개업자</button>
+     <button className={"tog "+(role==="user"?"on":"")} onClick={()=>setRole("user")}>개인 직거래</button>
+    </div>
+   </LField>
+   <div className="grid2">
+    <LField label="거래형태" req><Sel value={deal} set={setDeal} opts={LP_DEALS}/></LField>
+    <LField label="매물 종류" req><Sel value={prop} set={setProp} opts={LP_PROPS}/></LField>
+   </div>
+   <LField label="제목" req><input style={INP} value={title} onChange={e=>setTitle(e.target.value)} placeholder="예: 가경아이파크 84㎡ 남향 로열층"/></LField>
+
+   <FormHead>가격</FormHead>
+   {deal==="wolse"?<div className="grid2">
+     <LField label="보증금(만원)" req><input style={INP} type="number" value={dep} onChange={e=>setDep(e.target.value)}/></LField>
+     <LField label="월세(만원)" req><input style={INP} type="number" value={rent} onChange={e=>setRent(e.target.value)}/></LField>
+    </div>
+    :<LField label={deal==="trade"?"매매가(만원)":"전세 보증금(만원)"} req><input style={INP} type="number" value={price} onChange={e=>setPrice(e.target.value)}/></LField>}
+   <div className="grid2">
+    <LField label="관리비(만원/월)"><input style={INP} type="number" value={mfee} onChange={e=>setMfee(e.target.value)}/></LField>
+    <LField label="관리비 포함내역"><input style={INP} value={mitems} onChange={e=>setMitems(e.target.value)} placeholder="청소·경비·수도 등"/></LField>
+   </div>
+
+   <FormHead>소재지</FormHead>
+   <div className="grid2">
+    <LField label="구" req><Sel value={gu} set={setGu} opts={Object.entries(GU_NAME)}/></LField>
+    <LField label="동(법정동)"><input style={INP} value={dong} onChange={e=>setDong(e.target.value)} placeholder="가경동"/></LField>
+   </div>
+   <LField label="단지·건물명"><input style={INP} value={cpx} onChange={e=>setCpx(e.target.value)} placeholder="예: 가경아이파크 4단지"/></LField>
+   <LField label="상세주소(비공개·연락 후 안내 가능)"><input style={INP} value={addr} onChange={e=>setAddr(e.target.value)} placeholder="지번·동·호 등 (선택)"/></LField>
+
+   <FormHead>면적 · 구조</FormHead>
+   <div className="grid2">
+    <LField label="전용면적(㎡)"><input style={INP} type="number" value={area} onChange={e=>setArea(e.target.value)}/></LField>
+    <LField label="공급면적(㎡)"><input style={INP} type="number" value={sup} onChange={e=>setSup(e.target.value)}/></LField>
+    <LField label="해당 층"><input style={INP} type="number" value={floor} onChange={e=>setFloor(e.target.value)}/></LField>
+    <LField label="총 층"><input style={INP} type="number" value={tfloor} onChange={e=>setTfloor(e.target.value)}/></LField>
+    <LField label="방 수"><input style={INP} type="number" value={rooms} onChange={e=>setRooms(e.target.value)}/></LField>
+    <LField label="욕실 수"><input style={INP} type="number" value={baths} onChange={e=>setBaths(e.target.value)}/></LField>
+    <LField label="방향"><Sel value={dir} set={setDir} opts={[["","선택"],...DIRECTIONS.map(d=>[d,d])]}/></LField>
+    <LField label="입주 가능일"><input style={INP} value={movein} onChange={e=>setMovein(e.target.value)} placeholder="즉시 / 협의 / 날짜"/></LField>
+    <LField label="준공일(사용승인)"><input style={INP} value={approval} onChange={e=>setApproval(e.target.value)} placeholder="예: 2019-03"/></LField>
+    <LField label="옵션"><input style={INP} value={opts} onChange={e=>setOpts(e.target.value)} placeholder="냉장고,에어컨,…"/></LField>
+   </div>
+
+   <FormHead>사진</FormHead>
+   {photos.length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+    {photos.map((p,i)=>(<div key={i} style={{position:"relative",width:72,height:72,borderRadius:8,overflow:"hidden",background:"#EEF1F1",backgroundImage:`url(${p})`,backgroundSize:"cover",backgroundPosition:"center"}}>
+     <button onClick={()=>setPhotos(ph=>ph.filter((_,j)=>j!==i))} style={{position:"absolute",top:2,right:2,width:20,height:20,borderRadius:10,border:"none",background:"rgba(0,0,0,.55)",color:"#fff",fontSize:12,cursor:"pointer",lineHeight:"18px",padding:0}}>×</button>
+    </div>))}
+   </div>}
+   <label style={{display:"inline-flex",alignItems:"center",gap:6,border:"1px dashed "+TEAL,color:TEAL,borderRadius:10,padding:"10px 14px",fontSize:13,fontWeight:700,cursor:"pointer"}}>
+    <Icon name="camera" active size={18}/> 사진 추가 (최대 12장)
+    <input type="file" accept="image/*" multiple onChange={onPhotos} style={{display:"none"}}/>
+   </label>
+   {uploading&&<span style={{marginLeft:8,fontSize:12,color:MUTED,fontWeight:600}}>업로드 중…</span>}
+
+   <FormHead>상세 설명</FormHead>
+   <textarea style={{...INP,minHeight:84,resize:"vertical",fontFamily:"inherit"}} value={desc} onChange={e=>setDesc(e.target.value)} placeholder="매물 특징, 채광, 교통, 주차 등"/>
+
+   <FormHead>{role==="agent"?"중개업체 정보 (필수)":"연락처"}</FormHead>
+   {role==="agent"&&<React.Fragment>
+    <div className="grid2">
+     <LField label="중개사무소 명칭" req><input style={INP} value={office} onChange={e=>setOffice(e.target.value)}/></LField>
+     <LField label="개업공인중개사 성명" req><input style={INP} value={aname} onChange={e=>setAname(e.target.value)}/></LField>
+    </div>
+    <LField label="등록번호" req><input style={INP} value={areg} onChange={e=>setAreg(e.target.value)} placeholder="예: 43113-2024-00012"/></LField>
+    <LField label="사무소 소재지" req><input style={INP} value={aaddr} onChange={e=>setAaddr(e.target.value)}/></LField>
+   </React.Fragment>}
+   <LField label="연락처(전화)" req><input style={INP} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="010-0000-0000"/></LField>
+
+   {err&&<div style={{color:UP,fontWeight:700,fontSize:13,margin:"6px 0 0"}}>{err}</div>}
+   <button onClick={submit} disabled={busy} style={{marginTop:14,width:"100%",border:"none",background:busy?"#9aa3a8":TEAL,color:"#fff",fontWeight:800,fontSize:15,padding:"13px",borderRadius:12,cursor:busy?"default":"pointer"}}>{busy?"등록 중…":"매물 등록하기"}</button>
+   <div style={{fontSize:11,color:MUTED,marginTop:8,lineHeight:1.6}}>등록 시 표시·광고 명시사항과 허위매물 금지에 동의하는 것으로 간주합니다. 연락처는 매물 상세에 공개됩니다. 입력 정보는 매물 게시 목적에만 사용됩니다.</div>
+  </div>
+  <div style={{height:16}}/>
+ </div>);
+}
+function LRow({label,val}){
+ if(val==null||val==="")return null;
+ return <div style={{display:"flex",padding:"7px 0",borderBottom:"1px solid rgba(99,120,128,.10)"}}>
+  <span style={{color:MUTED,fontSize:13,minWidth:96,flex:"none"}}>{label}</span>
+  <span style={{fontWeight:600,fontSize:13.5,overflowWrap:"anywhere"}}>{val}</span></div>;
+}
+function ListingDetail({x,onBack}){
+ const unit=useUnit();
+ const photos=x.photos||[];
+ return (<div style={{marginTop:6}}>
+  <BackBtn onBack={onBack}/>
+  {photos.length>0
+   ? <div style={{display:"flex",gap:8,overflowX:"auto",margin:"8px 0 4px",paddingBottom:4}}>
+      {photos.map((p,i)=>(<div key={i} style={{width:240,height:170,flex:"none",borderRadius:12,background:`#EEF1F1 url(${p}) center/cover`}}/>))}
+     </div>
+   : <div style={{margin:"8px 0 4px",height:150,borderRadius:12,background:"#EEF1F1",display:"flex",alignItems:"center",justifyContent:"center"}}><Icon name="camera" size={30}/></div>}
+  <div style={{display:"flex",alignItems:"center",gap:8,margin:"10px 2px 0",flexWrap:"wrap"}}>
+   <span className="pill" style={{background:"rgba(15,118,110,.12)",color:DEAL_COLOR[x.deal_type]||TEAL,fontWeight:800}}>{LP_DEAL[x.deal_type]}</span>
+   <span className="pill" style={{background:"#EEF1F1",color:MUTED}}>{LP_PROP[x.property_type]}</span>
+   <span className="pill" style={{background:x.poster_role==="agent"?"#E7EEF6":"#EEF1F1",color:x.poster_role==="agent"?"#1E5FC4":MUTED}}>{x.poster_role==="agent"?"중개업자":"개인 직거래"}</span>
+   {x.is_sample&&<span className="pill ex">예시</span>}
+  </div>
+  <div className="num" style={{fontSize:26,fontWeight:800,margin:"6px 2px 0"}}>{listingPrice(x)}</div>
+  <div style={{fontSize:18,fontWeight:800,margin:"6px 2px 0",overflowWrap:"anywhere"}}>{x.title}</div>
+  <div style={{fontSize:13,color:MUTED,margin:"2px 2px 0"}}>{x.gu}{x.dong?` ${x.dong}`:""}{x.complex_name?` · ${x.complex_name}`:""}</div>
+
+  <Collapsible icon="doc" defaultOpen={true} title="매물 정보">
+   <div style={{padding:"2px 14px 10px"}}>
+    <LRow label="전용/공급" val={[x.exclusive_area&&`전용 ${fmtArea(x.exclusive_area,unit)}`,x.supply_area&&`/ 공급 ${fmtArea(x.supply_area,unit)}`].filter(Boolean).join(" ")}/>
+    <LRow label="해당/총 층" val={x.floor!=null?`${x.floor}층 / ${x.total_floor||"—"}층`:null}/>
+    <LRow label="방·욕실" val={(x.rooms!=null||x.baths!=null)?`방 ${x.rooms??"—"} · 욕실 ${x.baths??"—"}`:null}/>
+    <LRow label="방향" val={x.direction}/>
+    <LRow label="관리비" val={x.maintenance_fee!=null?`${x.maintenance_fee}만원/월${x.maintenance_items?` (${x.maintenance_items})`:""}`:null}/>
+    <LRow label="입주가능일" val={x.move_in_date}/>
+    <LRow label="준공일" val={x.approval_date}/>
+    <LRow label="옵션" val={x.options}/>
+    <LRow label="상세주소" val={x.address_detail}/>
+   </div>
+  </Collapsible>
+  {x.description&&<Collapsible icon="news" defaultOpen={true} title="상세 설명">
+   <div style={{padding:"6px 14px 12px",fontSize:14,lineHeight:1.7,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{x.description}</div>
+  </Collapsible>}
+  <Collapsible icon="phone" defaultOpen={true} title={x.poster_role==="agent"?"중개업체 정보":"등록자 연락처"}>
+   <div style={{padding:"2px 14px 12px"}}>
+    {x.poster_role==="agent"&&<React.Fragment>
+     <LRow label="중개사무소" val={x.agent_office}/>
+     <LRow label="공인중개사" val={x.agent_name}/>
+     <LRow label="등록번호" val={x.agent_reg_no}/>
+     <LRow label="사무소 소재지" val={x.agent_address}/>
+    </React.Fragment>}
+    <LRow label="연락처" val={x.agent_phone}/>
+    {x.agent_phone&&<a href={`tel:${x.agent_phone}`} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:7,marginTop:12,textDecoration:"none",background:TEAL,color:"#fff",fontWeight:800,fontSize:15,padding:"12px",borderRadius:12}}><Icon name="phone" active size={18}/> 전화 문의</a>}
+   </div>
+  </Collapsible>
+  <div style={{background:"#FFF6DC",color:"#7a5b00",borderRadius:12,padding:"11px 14px",fontSize:11.5,fontWeight:600,lineHeight:1.6,margin:"12px 0"}}>
+   ⓘ 등록 매물은 등록자가 제공한 정보로 <b>실거래가 아니며</b> 청주부동산이 검증하지 않습니다. 계약 전 현장 확인·등기부·실거래 시세를 반드시 확인하세요. 허위매물이 의심되면 신고해 주세요.
+  </div>
+  <div style={{height:16}}/>
+ </div>);
+}
+function ListingsTab({account,onNeedLogin,openId,onConsumeOpen}){
+ const [mode,setMode]=useState("list");
+ const [sel,setSel]=useState(null);
+ const [items,setItems]=useState(null);
+ const [fGu,setFGu]=useState(""),[fDeal,setFDeal]=useState(""),[fProp,setFProp]=useState(""),[mine,setMine]=useState(false);
+ const load=React.useCallback(()=>{
+  const params=[fGu&&`gu=${fGu}`,fDeal&&`deal_type=${fDeal}`,fProp&&`property_type=${fProp}`].filter(Boolean);
+  if(mine){ if(account) params.push("mine=1"); else params.push(`device_id=${deviceId()}`); }
+  const qs=params.join("&");
+  setItems(null);
+  fetch(`${API}/listings${qs?`?${qs}`:""}`,{headers:authHeader()}).then(r=>r.json()).then(j=>setItems(j.items||[]))
+   .catch(()=>setItems(DEMO_LISTINGS.filter(x=>(!fGu||x.lawd_cd===fGu)&&(!fDeal||x.deal_type===fDeal)&&(!fProp||x.property_type===fProp))));
+ },[fGu,fDeal,fProp,mine,account]);
+ useEffect(()=>{load();},[load]);
+ useEffect(()=>{
+  if(openId==null)return;
+  fetch(`${API}/listings/${openId}`).then(r=>r.ok?r.json():null).then(j=>{
+   const it=(j&&j.item)?j.item:(j&&j.id?j:null);
+   if(it){setSel(it);setMode("detail");}
+   else{const d=DEMO_LISTINGS.find(x=>x.id===openId);if(d){setSel(d);setMode("detail");}}
+   onConsumeOpen&&onConsumeOpen();
+  }).catch(()=>{const d=DEMO_LISTINGS.find(x=>x.id===openId);if(d){setSel(d);setMode("detail");}onConsumeOpen&&onConsumeOpen();});
+ },[openId]);
+ if(mode==="form")return <ListingForm account={account} onCancel={()=>setMode("list")} onCreated={x=>{setItems(it=>[x,...(it||[])]);setSel(x);setMode("detail");}}/>;
+ if(mode==="detail"&&sel)return <ListingDetail x={sel} onBack={()=>setMode("list")}/>;
+ const Sel=({value,set,opts,ph})=>(<select className="sel" style={{flex:1,minWidth:0}} value={value} onChange={e=>set(e.target.value)}>{[["",ph],...opts].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>);
+ return (<div style={{marginTop:6}}>
+  <Notice>등록 매물은 사용자·중개업자가 올린 정보로 <b>실거래가 아니며</b> 검증되지 않습니다. 허위·과장광고에 주의하고, 계약 전 현장·등기·실거래 시세를 꼭 확인하세요.</Notice>
+  {!account&&<div style={{display:"flex",alignItems:"center",gap:8,margin:"10px 0 0",background:"rgba(15,118,110,.07)",borderRadius:10,padding:"9px 12px"}}>
+   <span style={{fontSize:12.5,color:INK,fontWeight:600}}>로그인하면 내 매물을 계정에 저장·관리할 수 있어요.</span>
+   <button onClick={onNeedLogin} style={{marginLeft:"auto",border:"none",background:TEAL,color:"#fff",fontWeight:700,fontSize:12.5,padding:"7px 12px",borderRadius:9,cursor:"pointer"}}>로그인</button>
+  </div>}
+  <div style={{display:"flex",gap:6,alignItems:"center",margin:"10px 0 0",flexWrap:"nowrap"}}>
+   <Sel value={fDeal} set={setFDeal} opts={LP_DEALS} ph="전체 거래"/>
+   <Sel value={fProp} set={setFProp} opts={LP_PROPS} ph="전체 종류"/>
+   <Sel value={fGu} set={setFGu} opts={Object.entries(GU_NAME)} ph="전체 구"/>
+  </div>
+  <div style={{display:"flex",alignItems:"center",margin:"10px 2px 8px"}}>
+   <button className={"tog "+(mine?"on":"")} onClick={()=>setMine(m=>!m)}>{account?"내 매물":"내 등록만"}</button>
+   <button onClick={()=>setMode("form")} style={{marginLeft:"auto",border:"none",background:TEAL,color:"#fff",fontWeight:800,fontSize:13.5,padding:"9px 14px",borderRadius:10,cursor:"pointer"}}>+ 매물 등록</button>
+  </div>
+  {items===null?<div style={{padding:40,textAlign:"center",color:MUTED}}>불러오는 중…</div>
+   :items.length?items.map(x=><ListingCard key={x.id} x={x} onOpen={y=>{setSel(y);setMode("detail");}}/>)
+   :<div className="card" style={{padding:30}}><Empty>등록된 매물이 없습니다. 첫 매물을 등록해 보세요.</Empty></div>}
+  <div style={{height:16}}/>
+ </div>);
+}
+
+/* ====================== 통합 검색 ====================== */
+function demoSearch(term){
+ const t=term;
+ const complexes=[];const seen={};
+ DEMO_TX.filter(x=>x.complex_name&&x.complex_name.includes(t)).forEach(x=>{const k=x.complex_name+x.lawd_cd;if(seen[k])return;seen[k]=1;
+  complexes.push({complex_name:x.complex_name,lawd_cd:x.lawd_cd,property_type:x.property_type,gu:GU_NAME[x.lawd_cd],dong:x.dong,latest_amount:x.deal_amount});});
+ const regions=[];
+ Object.entries(GU_NAME).forEach(([code,name])=>{if(name.includes(t))regions.push({type:"gu",gu:name,lawd_cd:code});});
+ const dseen={};
+ DEMO_TX.filter(x=>x.dong&&x.dong.includes(t)).forEach(x=>{const k=x.dong+x.lawd_cd;if(dseen[k])return;dseen[k]=1;regions.push({type:"dong",gu:GU_NAME[x.lawd_cd],dong:x.dong,lawd_cd:x.lawd_cd});});
+ const listings=DEMO_LISTINGS.filter(l=>[l.title,l.complex_name,l.dong].some(s=>s&&s.includes(t)))
+  .map(l=>({id:l.id,title:l.title,deal_type:l.deal_type,property_type:l.property_type,gu:l.gu,dong:l.dong,price:l.price,deposit:l.deposit,monthly_rent:l.monthly_rent,is_sample:true}));
+ return {q:term,complexes:complexes.slice(0,8),regions:regions.slice(0,8),listings};
+}
+function SearchOverlay({onClose,onComplex,onGu,onListing}){
+ const [q,setQ]=useState("");
+ const [res,setRes]=useState(null);
+ const [loading,setLoading]=useState(false);
+ useEffect(()=>{
+  const term=q.trim();
+  if(!term){setRes(null);setLoading(false);return;}
+  setLoading(true);
+  const id=setTimeout(()=>{
+   fetch(`${API}/search?q=${encodeURIComponent(term)}`).then(r=>r.json())
+    .then(j=>{setRes(j);setLoading(false);})
+    .catch(()=>{setRes(demoSearch(term));setLoading(false);});
+  },220);
+  return ()=>clearTimeout(id);
+ },[q]);
+ const empty=res&&!loading&&(res.regions||[]).length===0&&(res.complexes||[]).length===0&&(res.listings||[]).length===0;
+ return (<div style={{position:"fixed",inset:0,background:"#F4F7F7",zIndex:110,display:"flex",flexDirection:"column"}}>
+  <div style={{display:"flex",alignItems:"center",gap:9,padding:"12px 14px",borderBottom:"1px solid rgba(99,120,128,.12)",background:"#fff"}}>
+   <Icon name="search" active size={20}/>
+   <input autoFocus value={q} onChange={e=>setQ(e.target.value)} placeholder="단지·지역·매물 검색 (예: 가경아이파크, 복대동)"
+     style={{flex:1,border:"none",outline:"none",fontSize:15,background:"none",minWidth:0}}/>
+   <button onClick={onClose} style={{border:"none",background:"none",color:MUTED,fontWeight:700,fontSize:14,cursor:"pointer",flex:"none"}}>취소</button>
+  </div>
+  <div style={{flex:1,overflowY:"auto",padding:"6px 14px 24px"}}>
+   {!q.trim()&&<div style={{color:MUTED,fontSize:13,padding:"18px 2px",lineHeight:1.7}}>단지명·동·구·매물 제목으로 검색하세요.<br/>예: <b>가경아이파크</b>, <b>복대동</b>, <b>흥덕구</b></div>}
+   {q.trim()&&loading&&!res&&<div style={{color:MUTED,padding:"18px 2px"}}>검색 중…</div>}
+   {res&&<React.Fragment>
+    {(res.regions||[]).length>0&&<div style={{marginTop:8}}>
+     <div style={{fontSize:12,fontWeight:800,color:MUTED,margin:"6px 2px 2px"}}>지역</div>
+     <div className="card" style={{padding:"2px 12px"}}>
+      {res.regions.map((r,i)=>(<div key={i} className="listrow" style={{cursor:"pointer"}} onClick={()=>onGu(r.gu)}>
+       <span style={{width:9,height:9,borderRadius:3,background:guColor(r.gu),display:"inline-block",marginRight:8,flex:"none"}}/>
+       <span style={{fontWeight:700}}>{r.type==="dong"?r.dong:r.gu}</span>
+       <span style={{color:MUTED,fontSize:12,marginLeft:6}}>{r.type==="dong"?r.gu:"구 전체 시세"}</span>
+       <span style={{marginLeft:"auto",color:MUTED}}>›</span>
+      </div>))}
+     </div>
+    </div>}
+    {(res.complexes||[]).length>0&&<div style={{marginTop:12}}>
+     <div style={{fontSize:12,fontWeight:800,color:MUTED,margin:"6px 2px 2px"}}>단지 <span style={{fontWeight:500}}>(실거래)</span></div>
+     <div className="card" style={{padding:"2px 12px"}}>
+      {res.complexes.map((c,i)=>(<div key={i} className="listrow" style={{cursor:"pointer"}} onClick={()=>onComplex({complex_name:c.complex_name,lawd_cd:c.lawd_cd,property_type:c.property_type})}>
+       <div style={{minWidth:0}}><div style={{fontWeight:700,overflow:"hidden",textOverflow:"ellipsis"}}>{c.complex_name}</div>
+        <div style={{fontSize:12,color:MUTED}}>{c.gu}{c.dong?` ${c.dong}`:""} · {TYPE_LABEL[c.property_type]||""}</div></div>
+       <span style={{marginLeft:"auto",fontWeight:800,flex:"none"}} className="num">{eok(c.latest_amount)}</span>
+      </div>))}
+     </div>
+    </div>}
+    {(res.listings||[]).length>0&&<div style={{marginTop:12}}>
+     <div style={{fontSize:12,fontWeight:800,color:MUTED,margin:"6px 2px 2px"}}>등록 매물</div>
+     <div className="card" style={{padding:"2px 12px"}}>
+      {res.listings.map((l,i)=>(<div key={i} className="listrow" style={{cursor:"pointer"}} onClick={()=>onListing(l.id)}>
+       <div style={{minWidth:0}}><div style={{fontWeight:700,overflow:"hidden",textOverflow:"ellipsis"}}>{l.title} {l.is_sample&&<ExBadge/>}</div>
+        <div style={{fontSize:12,color:MUTED}}>{LP_DEAL[l.deal_type]} · {l.gu}{l.dong?` ${l.dong}`:""}</div></div>
+       <span style={{marginLeft:"auto",fontWeight:800,flex:"none"}} className="num">{l.deal_type==="wolse"?`${eok(l.deposit)}/${l.monthly_rent}`:eok(l.price)}</span>
+      </div>))}
+     </div>
+    </div>}
+    {empty&&<div style={{color:MUTED,padding:"22px 2px"}}>‘{res.q}’ 검색 결과가 없습니다.</div>}
+   </React.Fragment>}
+  </div>
+ </div>);
+}
+
+/* ====================== 커뮤니티(게시판) ====================== */
+const CAT_LABEL={free:"자유",qa:"질문답변",info:"정보공유",deal:"매물상담",local:"지역소식"};
+const CAT_ORDER=["free","qa","info","deal","local"];
+const CAT_COLOR={free:"#0F766E",qa:"#1E5FC4",info:"#7A5AF8",deal:"#C8322A",local:"#0E7490"};
+function timeAgo(iso){if(!iso)return"";const z=/(Z|[+-]\d\d:?\d\d)$/.test(iso)?iso:iso+"Z";const t=new Date(z).getTime();
+ if(isNaN(t))return iso.slice(0,10);const s=(Date.now()-t)/1000;
+ if(s<60)return"방금";if(s<3600)return Math.floor(s/60)+"분 전";if(s<86400)return Math.floor(s/3600)+"시간 전";
+ if(s<2592000)return Math.floor(s/86400)+"일 전";return iso.slice(0,10);}
+const DEMO_POSTS=[
+ {id:7001,category:"info",category_label:"정보공유",title:"복대동 신축 입주장 분위기 공유합니다",nickname:"복대동주민",account_id:0,gu:"청주시 흥덕구",lawd_cd:"43113",views:134,like_count:6,comment_count:2,is_sample:true,created_at:"2026-06-16T09:00:00",body:"최근 복대동 신축 단지 입주가 시작되면서 전세 매물이 늘어난 느낌입니다. 실거래는 시세 탭에서 꼭 확인하시고, 직거래는 등기·계약 전 확인 필수예요.",_comments:[{id:1,nickname:"전세찾는중",body:"정보 감사합니다. 시세 탭이랑 같이 보니 도움돼요.",is_sample:true,created_at:"2026-06-16T10:00:00"},{id:2,nickname:"흥덕러",body:"직거래 사기 조심하세요. 꼭 확인!",is_sample:true,created_at:"2026-06-16T11:00:00"}]},
+ {id:7002,category:"qa",category_label:"질문답변",title:"서원구 분평동 vs 산남동 실거주 어디가 나을까요?",nickname:"내집마련중",account_id:0,gu:"청주시 서원구",lawd_cd:"43112",views:88,like_count:3,comment_count:1,is_sample:true,created_at:"2026-06-15T09:00:00",body:"둘 다 학군·교통 비슷해 보이는데 실거주 만족도가 궁금합니다. 조언 부탁드려요!",_comments:[{id:3,nickname:"분평동5년차",body:"분평동은 학원가가 가까워 아이 키우기 좋아요.",is_sample:true,created_at:"2026-06-15T12:00:00"}]},
+ {id:7003,category:"local",category_label:"지역소식",title:"청원구 오창 쪽 개발 이슈 정리",nickname:"청주소식통",account_id:0,gu:"청주시 청원구",lawd_cd:"43114",views:210,like_count:9,comment_count:0,is_sample:true,created_at:"2026-06-14T09:00:00",body:"오창 일대 교통·산업단지 관련 이야기가 많네요. 공식 발표 기준으로만 판단하시길 권합니다.",_comments:[]},
+];
+function demoPosts(cat,q,sort){let a=DEMO_POSTS.slice();
+ if(cat)a=a.filter(p=>p.category===cat);
+ if(q)a=a.filter(p=>p.title.includes(q)||(p.body||"").includes(q));
+ a.sort((x,y)=>sort==="popular"?((y.like_count+y.comment_count)-(x.like_count+x.comment_count)):y.created_at.localeCompare(x.created_at));
+ return a;}
+function CatPill({cat}){return <span className="pill" style={{background:(CAT_COLOR[cat]||TEAL)+"1A",color:CAT_COLOR[cat]||TEAL,fontWeight:800}}>{CAT_LABEL[cat]||cat}</span>;}
+function PostCard({p,onOpen,onAuthor}){
+ const clickA=onAuthor&&p.account_id?(e)=>{e.stopPropagation();onAuthor(p.account_id);}:undefined;
+ return (<div className="card" style={{padding:"12px 14px",marginBottom:9,cursor:"pointer"}} onClick={()=>onOpen(p)}>
+  <div style={{display:"flex",gap:10}}>
+   {p.thumb&&<div style={{width:62,height:62,flex:"none",borderRadius:9,background:`#EEF1F1 url(${p.thumb}) center/cover`}}/>}
+   <div style={{minWidth:0,flex:1}}>
+    <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+     <CatPill cat={p.category}/>{p.gu&&<span style={{fontSize:11.5,color:MUTED}}>{(p.gu||"").replace("청주시 ","")}</span>}
+     {p.complex_name&&<span className="pill" style={{background:"#EEF1F1",color:MUTED,fontWeight:700}}>📍 {p.complex_name}</span>}
+     {p.is_sample&&<ExBadge/>}
+    </div>
+    <div style={{fontWeight:700,marginTop:5,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.title}</div>
+    <div style={{display:"flex",alignItems:"center",gap:10,marginTop:6,fontSize:12,color:MUTED}}>
+     <span onClick={clickA} style={clickA?{cursor:"pointer",fontWeight:700,color:INK}:undefined}>{p.nickname||"회원"}</span><span>· {timeAgo(p.created_at)}</span>
+     <span style={{marginLeft:"auto",display:"flex",gap:10}}>
+      {p.image_count>0&&<span>📷 {p.image_count}</span>}
+      <span>♥ {p.like_count||0}</span><span>💬 {p.comment_count||0}</span><span>👁 {p.views||0}</span>
+     </span>
+    </div>
+   </div>
+  </div>
+ </div>);
+}
+function PostForm({account,edit,onCancel,onCreated,onUpdated}){
+ const ip=edit||{};
+ const [cat,setCat]=useState(ip.category||"free"),[gu,setGu]=useState(ip.complex_name?"":(ip.lawd_cd||"")),[title,setTitle]=useState(ip.title||""),[body,setBody]=useState(ip.body||""),[busy,setBusy]=useState(false),[err,setErr]=useState("");
+ const [images,setImages]=useState(ip.images||[]),[uploading,setUploading]=useState(false);
+ const [cx,setCx]=useState(ip.complex_name?{complex_name:ip.complex_name,lawd_cd:ip.lawd_cd,property_type:ip.property_type,gu:ip.gu}:null),[cxq,setCxq]=useState(""),[cxRes,setCxRes]=useState([]);
+ useEffect(()=>{const t=cxq.trim();if(!t||cx){setCxRes([]);return;}
+  const id=setTimeout(()=>{fetch(`${API}/search?q=${encodeURIComponent(t)}`).then(r=>r.json()).then(j=>setCxRes((j.complexes||[]).slice(0,6))).catch(()=>setCxRes(demoSearch(t).complexes.slice(0,6)));},220);
+  return ()=>clearTimeout(id);},[cxq,cx]);
+ const onImgs=e=>{const files=[...e.target.files].slice(0,8);e.target.value="";if(!files.length)return;setUploading(true);
+  Promise.all(files.map(async f=>{try{const fd=new FormData();fd.append("file",f);const r=await fetch(`${API}/listings/upload`,{method:"POST",body:fd});if(r.ok){const j=await r.json();if(j&&j.url)return j.url;}}catch(_){}
+   return await new Promise(res=>{const rd=new FileReader();rd.onload=()=>res(rd.result);rd.readAsDataURL(f);});}))
+   .then(urls=>{setImages(p=>[...p,...urls].slice(0,8));setUploading(false);}).catch(()=>setUploading(false));};
+ const submit=async()=>{
+  if(title.trim().length<2)return setErr("제목을 2자 이상 입력하세요.");
+  if(body.trim().length<2)return setErr("내용을 2자 이상 입력하세요.");
+  setBusy(true);setErr("");
+  const payload={device_id:deviceId(),category:cat,title:title.trim(),body:body.trim(),
+   lawd_cd:(cx?cx.lawd_cd:gu)||null,complex_name:cx?cx.complex_name:null,property_type:cx?cx.property_type:null,images};
+  const url=edit?`${API}/community/posts/${edit.id}`:`${API}/community/posts`;
+  try{const r=await fetch(url,{method:edit?"PUT":"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify(payload)});
+   if(r.ok){const j=await r.json();setBusy(false);(edit?onUpdated:onCreated)(j.post);return;}
+   const e=await r.json().catch(()=>({}));setErr(e.detail||"저장에 실패했습니다.");setBusy(false);return;
+  }catch(_){}
+  setBusy(false);
+  const obj={...(edit||{}),id:edit?edit.id:Math.floor(Math.random()*1e6),category:cat,category_label:CAT_LABEL[cat],title:title.trim(),body:body.trim(),nickname:account?.nickname||"나",account_id:account?.id??0,gu:cx?cx.gu:(gu?GU_NAME[gu]:null),lawd_cd:(cx?cx.lawd_cd:gu)||null,complex_name:cx?cx.complex_name:null,property_type:cx?cx.property_type:null,images,thumb:images[0]||null,image_count:images.length,...(edit?{}:{views:0,like_count:0,comment_count:0,created_at:new Date().toISOString(),_comments:[]})};
+  (edit?onUpdated:onCreated)(obj);
+ };
+ return (<div style={{marginTop:6}}>
+  <div style={{fontWeight:800,fontSize:17,margin:"2px 2px 10px"}}>{edit?"글 수정":"글쓰기"}</div>
+  <div style={{display:"flex",gap:6}}>
+   <select className="sel" style={{flex:1,minWidth:0}} value={cat} onChange={e=>setCat(e.target.value)}>{CAT_ORDER.map(k=><option key={k} value={k}>{CAT_LABEL[k]}</option>)}</select>
+   <select className="sel" style={{flex:1,minWidth:0}} value={gu} onChange={e=>setGu(e.target.value)} disabled={!!cx}>{[["","지역(선택)"],...Object.entries(GU_NAME)].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+  </div>
+  {cx?(<div style={{display:"flex",alignItems:"center",gap:8,marginTop:8,background:"rgba(15,118,110,.07)",borderRadius:10,padding:"9px 12px"}}>
+    <span style={{fontWeight:700,fontSize:13}}>📍 {cx.complex_name}</span><span style={{fontSize:12,color:MUTED}}>{(cx.gu||"").replace("청주시 ","")}</span>
+    <button onClick={()=>{setCx(null);setCxq("");}} style={{marginLeft:"auto",border:"none",background:"none",color:UP,fontWeight:700,fontSize:12.5,cursor:"pointer"}}>연결 해제</button>
+   </div>)
+   :(<div style={{marginTop:8}}>
+    <input style={INP} value={cxq} onChange={e=>setCxq(e.target.value)} placeholder="단지 연결(선택) — 단지명 검색"/>
+    {cxRes.length>0&&<div className="card" style={{padding:"2px 12px",marginTop:6}}>
+     {cxRes.map((c,i)=>(<div key={i} className="listrow" style={{cursor:"pointer"}} onClick={()=>{setCx(c);setCxRes([]);}}>
+      <div style={{minWidth:0}}><div style={{fontWeight:700}}>{c.complex_name}</div><div style={{fontSize:12,color:MUTED}}>{c.gu}{c.dong?` ${c.dong}`:""}</div></div>
+      <span style={{marginLeft:"auto",color:MUTED}}>연결</span>
+     </div>))}
+    </div>}
+   </div>)}
+  <input style={{...INP,marginTop:8}} value={title} onChange={e=>setTitle(e.target.value)} placeholder="제목"/>
+  <textarea style={{...INP,marginTop:8,minHeight:150,resize:"vertical"}} value={body} onChange={e=>setBody(e.target.value)} placeholder="내용을 입력하세요. (실거래·공식정보가 아닌 의견은 사실과 다를 수 있어요)"/>
+  <div style={{display:"flex",alignItems:"center",gap:10,marginTop:10,flexWrap:"wrap"}}>
+   <label style={{display:"inline-flex",alignItems:"center",gap:6,border:"1px dashed "+TEAL,color:TEAL,fontWeight:700,fontSize:13,padding:"9px 13px",borderRadius:10,cursor:"pointer"}}>
+    <Icon name="camera" active size={16}/> 사진 추가 (최대 8장)
+    <input type="file" accept="image/*" multiple onChange={onImgs} style={{display:"none"}}/>
+   </label>
+   {uploading&&<span style={{fontSize:12,color:MUTED,fontWeight:600}}>업로드 중…</span>}
+  </div>
+  {images.length>0&&<div style={{display:"flex",gap:8,overflowX:"auto",marginTop:10}}>
+   {images.map((u,i)=>(<div key={i} style={{position:"relative",width:74,height:74,flex:"none",borderRadius:8,background:`#EEF1F1 url(${u}) center/cover`}}>
+    <button onClick={()=>setImages(p=>p.filter((_,j)=>j!==i))} style={{position:"absolute",top:-6,right:-6,width:20,height:20,borderRadius:10,border:"none",background:"#1b2b2b",color:"#fff",fontSize:12,cursor:"pointer"}}>✕</button>
+   </div>))}
+  </div>}
+  {err&&<div style={{color:UP,fontSize:12.5,marginTop:8}}>{err}</div>}
+  <div style={{display:"flex",gap:8,marginTop:12}}>
+   <button onClick={onCancel} style={{flex:1,border:"1px solid #d3dada",background:"#fff",color:INK,fontWeight:700,fontSize:14,padding:"12px",borderRadius:11,cursor:"pointer"}}>취소</button>
+   <button onClick={submit} disabled={busy} style={{flex:2,border:"none",background:TEAL,color:"#fff",fontWeight:800,fontSize:14,padding:"12px",borderRadius:11,cursor:"pointer",opacity:busy?.6:1}}>{busy?"저장 중…":(edit?"수정":"등록")}</button>
+  </div>
+  <div style={{height:80}}/>
+ </div>);
+}
+function PostDetail({id,account,onBack,onNeedLogin,onChanged,onOpenComplex,onEdit,onOpenAuthor}){
+ const [d,setD]=useState(null),[liked,setLiked]=useState(false),[likeN,setLikeN]=useState(0),[bookmarked,setBookmarked]=useState(false);
+ const [ctext,setCtext]=useState(""),[busy,setBusy]=useState(false);
+ const [replyTo,setReplyTo]=useState(null),[rtext,setRtext]=useState("");
+ const [editingC,setEditingC]=useState(null),[etext,setEtext]=useState("");
+ const [csort,setCsort]=useState("asc");
+ useEffect(()=>{let on=true;setD(null);
+  fetch(`${API}/community/posts/${id}?device_id=${deviceId()}`,{headers:authHeader()}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(on){setD(j);setLikeN(j.post.like_count||0);setLiked(!!j.liked);setBookmarked(!!j.bookmarked);}})
+   .catch(()=>{const p=DEMO_POSTS.find(x=>x.id===id);if(on&&p){setD({post:p,comments:p._comments||[]});setLikeN(p.like_count||0);}});
+  return ()=>{on=false;};},[id]);
+ if(!d)return <div style={{padding:50,textAlign:"center",color:MUTED}}>불러오는 중…<BackBtn onBack={onBack}/></div>;
+ const p=d.post,mine=account&&p.account_id===account.id;
+ const lk={border:"none",background:"none",color:MUTED,fontSize:11.5,cursor:"pointer",padding:0,fontWeight:700};
+ const sb={border:"none",background:TEAL,color:"#fff",fontWeight:800,fontSize:13,padding:"0 14px",borderRadius:9,cursor:"pointer",flex:"none"};
+ const toggleLike=async()=>{
+  try{const r=await fetch(`${API}/community/posts/${id}/like`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:deviceId()})});
+   if(r.ok){const j=await r.json();setLiked(j.liked);setLikeN(j.like_count);return;}}catch(_){}
+  setLiked(v=>!v);setLikeN(n=>n+(liked?-1:1));
+ };
+ const toggleBookmark=async()=>{
+  try{const r=await fetch(`${API}/community/posts/${id}/bookmark`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:deviceId()})});
+   if(r.ok){const j=await r.json();setBookmarked(j.bookmarked);return;}}catch(_){}
+  setBookmarked(v=>!v);
+ };
+ const postComment=async(text,parentId,cb)=>{
+  if(!account)return onNeedLogin();
+  const t=(text||"").trim();if(t.length<1)return;
+  setBusy(true);
+  try{const r=await fetch(`${API}/community/posts/${id}/comments`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:deviceId(),body:t,parent_id:parentId||null})});
+   if(r.ok){const j=await r.json();setD(s=>({...s,comments:[...s.comments,j.comment]}));setBusy(false);cb&&cb();onChanged&&onChanged();return;}
+   const e=await r.json().catch(()=>({}));alert(e.detail||"댓글 등록 실패");setBusy(false);return;
+  }catch(_){}
+  setD(s=>({...s,comments:[...s.comments,{id:Date.now(),parent_id:parentId||null,nickname:account?.nickname||"나",account_id:account?.id,body:t,created_at:new Date().toISOString()}]}));setBusy(false);cb&&cb();
+ };
+ const saveEdit=async(cid)=>{const t=etext.trim();if(t.length<1)return;
+  try{const r=await fetch(`${API}/community/comments/${cid}`,{method:"PUT",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({body:t})});
+   if(r.ok){setD(s=>({...s,comments:s.comments.map(c=>c.id===cid?{...c,body:t}:c)}));setEditingC(null);return;}
+   const e=await r.json().catch(()=>({}));alert(e.detail||"수정 실패");return;
+  }catch(_){}
+  setD(s=>({...s,comments:s.comments.map(c=>c.id===cid?{...c,body:t}:c)}));setEditingC(null);
+ };
+ const delComment=async(cid)=>{if(!window.confirm("댓글을 삭제할까요?"))return;
+  try{await fetch(`${API}/community/comments/${cid}`,{method:"DELETE",headers:authHeader()});}catch(_){}
+  setD(s=>({...s,comments:s.comments.filter(c=>c.id!==cid&&c.parent_id!==cid)}));
+ };
+ const report=async(type,tid)=>{ if(!window.confirm("신고할까요? 누적 시 자동 숨김됩니다."))return;
+  try{await fetch(`${API}/community/${type==="post"?"posts":"comments"}/${tid}/report`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:deviceId()})});}catch(_){}
+  alert("신고가 접수되었습니다.");
+ };
+ const delPost=async()=>{ if(!window.confirm("글을 삭제할까요?"))return;
+  try{await fetch(`${API}/community/posts/${id}`,{method:"DELETE",headers:authHeader()});}catch(_){}
+  onChanged&&onChanged();onBack();
+ };
+ const tops=d.comments.filter(c=>!c.parent_id).slice().sort((a,b)=>csort==="asc"?(a.created_at||"").localeCompare(b.created_at||""):(b.created_at||"").localeCompare(a.created_at||""));
+ const repliesOf=pid2=>d.comments.filter(c=>c.parent_id===pid2).slice().sort((a,b)=>(a.created_at||"").localeCompare(b.created_at||""));
+ const renderCmt=(c,reply)=>{const cmine=account&&c.account_id===account.id;const editing=editingC===c.id;
+  return (<div key={c.id} className="card" style={{padding:"10px 13px",marginBottom:8,marginLeft:reply?20:0,background:reply?"#F6FAFA":"#fff"}}>
+   <div style={{display:"flex",alignItems:"center",gap:8,fontSize:12,color:MUTED}}>
+    {reply&&<span style={{color:TEAL,fontWeight:800}}>↳</span>}<b style={{color:INK}}>{c.nickname||"회원"}</b><span>{timeAgo(c.created_at)}</span>{c.is_sample&&<ExBadge/>}
+    <span style={{marginLeft:"auto",display:"flex",gap:10}}>
+     {!reply&&account&&<button onClick={()=>{setReplyTo(replyTo===c.id?null:c.id);setRtext("");}} style={lk}>답글</button>}
+     {cmine&&<button onClick={()=>{setEditingC(c.id);setEtext(c.body);}} style={lk}>수정</button>}
+     {cmine?<button onClick={()=>delComment(c.id)} style={{...lk,color:UP}}>삭제</button>:<button onClick={()=>report("comment",c.id)} style={lk}>신고</button>}
+    </span>
+   </div>
+   {editing?(<div style={{display:"flex",gap:6,marginTop:6}}>
+      <input style={{...INP,flex:1}} value={etext} onChange={e=>setEtext(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")saveEdit(c.id);}}/>
+      <button onClick={()=>saveEdit(c.id)} style={sb}>저장</button>
+      <button onClick={()=>setEditingC(null)} style={{...sb,background:"#e7efef",color:TEAL}}>취소</button>
+     </div>)
+    :<div style={{fontSize:14,marginTop:4,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{c.body}</div>}
+   {replyTo===c.id&&!reply&&<div style={{display:"flex",gap:6,marginTop:8}}>
+     <input style={{...INP,flex:1}} value={rtext} onChange={e=>setRtext(e.target.value)} placeholder="답글 입력" onKeyDown={e=>{if(e.key==="Enter")postComment(rtext,c.id,()=>{setRtext("");setReplyTo(null);});}}/>
+     <button onClick={()=>postComment(rtext,c.id,()=>{setRtext("");setReplyTo(null);})} style={sb}>등록</button>
+    </div>}
+  </div>);
+ };
+ return (<div style={{marginTop:6}}>
+  <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+   <CatPill cat={p.category}/>{p.gu&&<span style={{fontSize:12,color:MUTED}}>{(p.gu||"").replace("청주시 ","")}</span>}{p.is_sample&&<ExBadge/>}
+  </div>
+  <div style={{fontSize:19,fontWeight:800,margin:"8px 2px 4px",overflowWrap:"anywhere"}}>{p.title}</div>
+  <div style={{fontSize:12.5,color:MUTED,display:"flex",gap:10,alignItems:"center"}}>
+   <span onClick={onOpenAuthor&&p.account_id?()=>onOpenAuthor(p.account_id):undefined} style={onOpenAuthor&&p.account_id?{cursor:"pointer",fontWeight:700,color:INK}:undefined}>{p.nickname||"회원"}</span><span>· {timeAgo(p.created_at)}</span><span>· 조회 {p.views||0}</span>
+   {mine&&<span style={{marginLeft:"auto",display:"flex",gap:12}}>
+    <button onClick={()=>onEdit&&onEdit(p)} style={{border:"none",background:"none",color:TEAL,fontWeight:700,fontSize:12.5,cursor:"pointer"}}>수정</button>
+    <button onClick={delPost} style={{border:"none",background:"none",color:UP,fontWeight:700,fontSize:12.5,cursor:"pointer"}}>삭제</button>
+   </span>}
+  </div>
+  <div style={{fontSize:15,lineHeight:1.7,color:INK,margin:"14px 2px",whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{p.body}</div>
+  {(p.images&&p.images.length>0)&&<div style={{display:"flex",gap:8,overflowX:"auto",margin:"4px 0 12px"}}>
+   {p.images.map((u,i)=>(<div key={i} style={{width:230,height:165,flex:"none",borderRadius:12,background:`#EEF1F1 url(${u}) center/cover`}}/>))}
+  </div>}
+  {p.complex_name&&p.lawd_cd&&<button onClick={()=>onOpenComplex&&onOpenComplex({complex_name:p.complex_name,lawd_cd:p.lawd_cd,property_type:p.property_type||"apartment"})}
+    style={{display:"flex",alignItems:"center",gap:8,width:"100%",border:"1px solid rgba(15,118,110,.3)",background:"rgba(15,118,110,.06)",color:TEAL,fontWeight:800,fontSize:14,padding:"12px 14px",borderRadius:12,cursor:"pointer",margin:"2px 0 12px"}}>
+   📍 {p.complex_name} 시세 보기 <span style={{marginLeft:"auto"}}>›</span></button>}
+  <div style={{display:"flex",alignItems:"center",gap:10,margin:"4px 0 14px"}}>
+   <button onClick={toggleLike} style={{display:"flex",alignItems:"center",gap:6,border:"1px solid "+(liked?UP:"#d3dada"),background:liked?"#FBECEA":"#fff",color:liked?UP:INK,fontWeight:800,fontSize:13.5,padding:"9px 16px",borderRadius:22,cursor:"pointer"}}><Icon name="heart" active={liked} size={16}/> {likeN}</button>
+   <button onClick={toggleBookmark} style={{display:"flex",alignItems:"center",gap:6,border:"1px solid "+(bookmarked?TEAL:"#d3dada"),background:bookmarked?"rgba(15,118,110,.08)":"#fff",color:bookmarked?TEAL:INK,fontWeight:800,fontSize:13.5,padding:"9px 16px",borderRadius:22,cursor:"pointer"}}><Icon name="bookmark" active={bookmarked} size={16}/> {bookmarked?"스크랩됨":"스크랩"}</button>
+   <button onClick={()=>report("post",id)} style={{marginLeft:"auto",border:"none",background:"none",color:MUTED,fontWeight:700,fontSize:12.5,cursor:"pointer"}}>🚩 신고</button>
+  </div>
+  <Notice>게시글은 사용자가 작성한 <b>의견</b>으로 실거래·공식정보가 아닙니다. 가격·전망 등은 시세·소식 탭의 공식 데이터로 확인하세요.</Notice>
+  <div style={{display:"flex",alignItems:"center",margin:"16px 2px 8px"}}>
+   <div style={{fontWeight:800,fontSize:15}}>댓글 {d.comments.length}</div>
+   {tops.length>1&&<div style={{marginLeft:"auto",display:"flex",gap:8,fontSize:12.5}}>
+    <button onClick={()=>setCsort("asc")} style={{border:"none",background:"none",color:csort==="asc"?TEAL:MUTED,fontWeight:csort==="asc"?800:600,cursor:"pointer"}}>등록순</button>
+    <button onClick={()=>setCsort("desc")} style={{border:"none",background:"none",color:csort==="desc"?TEAL:MUTED,fontWeight:csort==="desc"?800:600,cursor:"pointer"}}>최신순</button>
+   </div>}
+  </div>
+  {tops.length===0&&<div style={{color:MUTED,fontSize:13,padding:"6px 2px 12px"}}>첫 댓글을 남겨보세요.</div>}
+  {tops.map(c=>(<React.Fragment key={c.id}>{renderCmt(c,false)}{repliesOf(c.id).map(r=>renderCmt(r,true))}</React.Fragment>))}
+  {account?(<div style={{display:"flex",gap:8,marginTop:8}}>
+    <input style={{...INP,flex:1}} value={ctext} onChange={e=>setCtext(e.target.value)} placeholder="댓글을 입력하세요" onKeyDown={e=>{if(e.key==="Enter")postComment(ctext,null,()=>setCtext(""));}}/>
+    <button onClick={()=>postComment(ctext,null,()=>setCtext(""))} disabled={busy} style={{border:"none",background:TEAL,color:"#fff",fontWeight:800,fontSize:14,padding:"0 18px",borderRadius:11,cursor:"pointer",flex:"none"}}>등록</button>
+   </div>)
+   :(<button onClick={onNeedLogin} style={{width:"100%",border:"1px dashed "+TEAL,background:"rgba(15,118,110,.06)",color:TEAL,fontWeight:700,fontSize:13.5,padding:"12px",borderRadius:11,cursor:"pointer",marginTop:8}}>로그인하고 댓글 남기기</button>)}
+  <div style={{height:80}}/>
+  <BackBtn onBack={onBack}/>
+ </div>);
+}
+function CommunityTab({account,onNeedLogin,onOpenComplex,openId,onConsumeOpen}){
+ const [mode,setMode]=useState("list"),[selId,setSelId]=useState(null);
+ const [cat,setCat]=useState(""),[sort,setSort]=useState("recent"),[q,setQ]=useState(""),[qIn,setQIn]=useState("");
+ const [items,setItems]=useState(null),[page,setPage]=useState(1),[hasMore,setHasMore]=useState(false);
+ const [best,setBest]=useState([]),[view,setView]=useState("all"),[mineData,setMineData]=useState(null),[editPost,setEditPost]=useState(null);
+ const [authorId,setAuthorId]=useState(null),[scrap,setScrap]=useState(null);
+ const load=useCallback((pg)=>{
+  const params=[cat&&`category=${cat}`,q&&`q=${encodeURIComponent(q)}`,`sort=${sort}`,`page=${pg}`].filter(Boolean).join("&");
+  fetch(`${API}/community/posts?${params}`).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+   setItems(prev=>pg>1?[...(prev||[]),...j.items]:j.items);setHasMore(!!j.has_more);
+  }).catch(()=>{const a=demoPosts(cat,q,sort);setItems(a);setHasMore(false);});
+ },[cat,q,sort]);
+ useEffect(()=>{if(view==="all"){setItems(null);setPage(1);load(1);}},[cat,q,sort,view,load]);
+ useEffect(()=>{fetch(`${API}/community/best`).then(r=>r.ok?r.json():Promise.reject()).then(j=>setBest(j.items||[])).catch(()=>setBest(demoPosts("","","popular").slice(0,3)));},[]);
+ const loadMine=useCallback(()=>{setMineData(null);
+  fetch(`${API}/community/mine`,{headers:authHeader()}).then(r=>r.ok?r.json():Promise.reject()).then(setMineData)
+   .catch(()=>setMineData({posts:(items||[]).filter(p=>account&&p.account_id===account.id),comments:[]}));},[account,items]);
+ const loadScrap=useCallback(()=>{setScrap(null);
+  const qs=account?"":`?device_id=${deviceId()}`;
+  fetch(`${API}/community/bookmarks${qs}`,{headers:authHeader()}).then(r=>r.ok?r.json():Promise.reject()).then(j=>setScrap(j.items||[])).catch(()=>setScrap([]));},[account]);
+ useEffect(()=>{if(view==="mine"){if(!account){setView("all");onNeedLogin();return;}loadMine();}if(view==="scrap"){loadScrap();}},[view]);
+ useEffect(()=>{if(openId==null)return;setSelId(openId);setMode("detail");onConsumeOpen&&onConsumeOpen();},[openId]);
+ const openPost=x=>{setSelId(x.id);setMode("detail");};
+ const openAuthor=aid=>{if(aid){setAuthorId(aid);setMode("author");}};
+ if(mode==="author"&&authorId!=null)return <AuthorView accountId={authorId} onBack={()=>setMode("list")} onOpenPost={pid=>{setSelId(pid);setMode("detail");}}/>;
+ if(mode==="write")return <PostForm account={account} edit={editPost} onCancel={()=>{const e=editPost;setEditPost(null);setMode(e?"detail":"list");}} onCreated={p=>{setMode("detail");setSelId(p.id);setItems(it=>[p,...(it||[])]);}} onUpdated={p=>{setEditPost(null);setSelId(p.id);setMode("detail");setItems(it=>(it||[]).map(x=>x.id===p.id?{...x,...p}:x));}}/>;
+ if(mode==="detail"&&selId!=null)return <PostDetail id={selId} account={account} onNeedLogin={onNeedLogin} onBack={()=>setMode("list")} onChanged={()=>{load(1);if(view==="mine")loadMine();if(view==="scrap")loadScrap();}} onOpenComplex={onOpenComplex} onEdit={p=>{setEditPost(p);setMode("write");}} onOpenAuthor={openAuthor}/>;
+ const Chip=({k,label})=>(<button onClick={()=>setCat(k)} className={"tog "+(cat===k?"on":"")} style={{whiteSpace:"nowrap"}}>{label}</button>);
+ const Tab=({v,label})=>(<button onClick={()=>setView(v)} style={{border:"none",background:"none",borderBottom:"2.5px solid "+(view===v?TEAL:"transparent"),color:view===v?INK:MUTED,fontWeight:800,fontSize:14,padding:"7px 4px",cursor:"pointer"}}>{label}</button>);
+ return (<div style={{marginTop:6}}>
+  <div style={{display:"flex",alignItems:"center",gap:8}}>
+   <div style={{fontWeight:800,fontSize:17}}>게시판</div>
+   <span style={{fontSize:12,color:MUTED}}>부동산 소통</span>
+   <button onClick={()=>account?setMode("write"):onNeedLogin()} style={{marginLeft:"auto",border:"none",background:TEAL,color:"#fff",fontWeight:800,fontSize:13.5,padding:"9px 14px",borderRadius:10,cursor:"pointer"}}>+ 글쓰기</button>
+  </div>
+  <div style={{display:"flex",gap:14,borderBottom:"1px solid rgba(99,120,128,.14)",margin:"8px 0 0"}}>
+   <Tab v="all" label="전체글"/><Tab v="scrap" label="스크랩"/><Tab v="mine" label="내 활동"/>
+  </div>
+  {view==="mine"?(
+   !mineData?<div style={{padding:40,textAlign:"center",color:MUTED}}>불러오는 중…</div>:
+   <div style={{marginTop:12}}>
+    <div style={{fontWeight:800,fontSize:14,margin:"2px 2px 8px"}}>내가 쓴 글 {mineData.posts.length}</div>
+    {mineData.posts.length?mineData.posts.map(p=><PostCard key={p.id} p={p} onOpen={openPost} onAuthor={openAuthor}/>):<div className="card" style={{padding:20}}><Empty>작성한 글이 없습니다.</Empty></div>}
+    <div style={{fontWeight:800,fontSize:14,margin:"16px 2px 8px"}}>내가 쓴 댓글 {(mineData.comments||[]).length}</div>
+    {(mineData.comments||[]).length?mineData.comments.map(c=>(<div key={c.id} className="card" style={{padding:"11px 13px",marginBottom:8,cursor:"pointer"}} onClick={()=>c.post_id&&openPost({id:c.post_id})}>
+      <div style={{fontSize:14,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{c.body}</div>
+      <div style={{fontSize:12,color:MUTED,marginTop:5}}>↳ {c.post_title||"게시글"} · {timeAgo(c.created_at)}</div>
+     </div>)):<div className="card" style={{padding:20}}><Empty>작성한 댓글이 없습니다.</Empty></div>}
+    <div style={{height:16}}/>
+   </div>
+  ):view==="scrap"?(
+   !scrap?<div style={{padding:40,textAlign:"center",color:MUTED}}>불러오는 중…</div>:
+   <div style={{marginTop:12}}>
+    {scrap.length?scrap.map(p=><PostCard key={p.id} p={p} onOpen={openPost} onAuthor={openAuthor}/>):<div className="card" style={{padding:24}}><Empty>스크랩한 글이 없습니다. 글 상세에서 북마크로 저장하세요.</Empty></div>}
+    <div style={{height:16}}/>
+   </div>
+  ):(<React.Fragment>
+   <div style={{display:"flex",gap:6,overflowX:"auto",margin:"10px 0 0",paddingBottom:2}}>
+    <Chip k="" label="전체"/>{CAT_ORDER.map(k=><Chip key={k} k={k} label={CAT_LABEL[k]}/>)}
+   </div>
+   <div style={{display:"flex",gap:8,alignItems:"center",margin:"10px 0 0"}}>
+    <div style={{flex:1,display:"flex",alignItems:"center",gap:7,background:"#fff",border:"1px solid rgba(99,120,128,.16)",borderRadius:10,padding:"8px 11px"}}>
+     <Icon name="search" active size={16}/>
+     <input value={qIn} onChange={e=>setQIn(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")setQ(qIn.trim());}} placeholder="게시판 검색" style={{flex:1,border:"none",outline:"none",fontSize:13.5,background:"none",minWidth:0}}/>
+     {qIn&&<button onClick={()=>{setQIn("");setQ("");}} style={{border:"none",background:"none",color:MUTED,cursor:"pointer",fontSize:13}}>✕</button>}
+    </div>
+    <select className="sel" style={{flex:"none",width:96}} value={sort} onChange={e=>setSort(e.target.value)}>
+     <option value="recent">최신순</option><option value="popular">인기순</option></select>
+   </div>
+   {(!cat&&!q&&best.length>0)&&<div style={{margin:"14px 0 4px"}}>
+    <div style={{fontWeight:800,fontSize:14,margin:"0 2px 8px",display:"flex",alignItems:"center",gap:6}}>🔥 이번 주 베스트</div>
+    {best.map(p=><PostCard key={"b"+p.id} p={p} onOpen={openPost} onAuthor={openAuthor}/>)}
+    <div style={{height:6,borderBottom:"1px solid rgba(99,120,128,.12)",margin:"6px 0 2px"}}/>
+   </div>}
+   <div style={{marginTop:12}}>
+    {items===null?<div style={{padding:40,textAlign:"center",color:MUTED}}>불러오는 중…</div>
+     :items.length?(<React.Fragment>
+       {items.map(p=><PostCard key={p.id} p={p} onOpen={openPost} onAuthor={openAuthor}/>)}
+       {hasMore&&<button onClick={()=>{const n=page+1;setPage(n);load(n);}} style={{width:"100%",border:"1px solid #d3dada",background:"#fff",color:INK,fontWeight:700,fontSize:14,padding:"12px",borderRadius:11,cursor:"pointer",marginTop:2}}>더 보기</button>}
+      </React.Fragment>)
+     :<div className="card" style={{padding:30}}><Empty>아직 게시글이 없습니다. 첫 글을 남겨보세요.</Empty></div>}
+   </div>
+   <div style={{height:16}}/>
+  </React.Fragment>)}
+ </div>);
+}
+
+function NotificationsOverlay({onClose,onOpenPost,onAllRead}){
+ const [items,setItems]=useState(null);
+ useEffect(()=>{let on=true;
+  fetch(`${API}/notifications`,{headers:authHeader()}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(on)setItems(j.items||[]);}).catch(()=>{if(on)setItems([]);});
+  fetch(`${API}/notifications/read`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({all:true})}).then(()=>onAllRead&&onAllRead()).catch(()=>{});
+  return ()=>{on=false;};},[]);
+ return (<div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(20,30,35,.4)",zIndex:100,display:"flex",justifyContent:"flex-end"}}>
+  <div onClick={e=>e.stopPropagation()} style={{background:"#fff",width:"100%",maxWidth:420,height:"100%",overflowY:"auto",padding:"16px 14px"}}>
+   <div style={{display:"flex",alignItems:"center",marginBottom:10}}>
+    <div style={{fontWeight:800,fontSize:17}}>알림</div>
+    <button onClick={onClose} style={{marginLeft:"auto",border:"none",background:"none",color:MUTED,fontWeight:700,fontSize:14,cursor:"pointer"}}>닫기</button>
+   </div>
+   {items===null?<div style={{padding:30,textAlign:"center",color:MUTED}}>불러오는 중…</div>
+    :items.length?items.map(n=>(<div key={n.id} onClick={()=>n.post_id&&onOpenPost(n.post_id)} className="card" style={{padding:"11px 13px",marginBottom:8,cursor:"pointer",borderLeft:n.is_read?"3px solid transparent":"3px solid "+TEAL}}>
+       <div style={{fontSize:14,color:INK}}>{n.message||(n.type==="reply"?"답글이 달렸어요":"댓글이 달렸어요")}</div>
+       <div style={{fontSize:12,color:MUTED,marginTop:4}}>{timeAgo(n.created_at)}</div>
+      </div>))
+    :<div style={{padding:40,textAlign:"center",color:MUTED}}>새 알림이 없습니다.</div>}
+  </div>
+ </div>);
+}
+function AuthorView({accountId,onBack,onOpenPost}){
+ const [d,setD]=useState(null);
+ useEffect(()=>{let on=true;setD(null);
+  fetch(`${API}/community/authors/${accountId}`).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(on)setD(j);})
+   .catch(()=>{if(on)setD({nickname:"회원",post_count:0,like_total:0,badge:"회원",posts:[]});});
+  return ()=>{on=false;};},[accountId]);
+ if(!d)return <div style={{padding:50,textAlign:"center",color:MUTED}}>불러오는 중…<BackBtn onBack={onBack}/></div>;
+ return (<div style={{marginTop:6}}>
+  <div className="card" style={{padding:"16px",display:"flex",alignItems:"center",gap:12}}>
+   <div style={{width:48,height:48,borderRadius:24,background:TEAL+"22",display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,color:TEAL,fontSize:18}}>{(d.nickname||"회")[0]}</div>
+   <div><div style={{fontWeight:800,fontSize:17,display:"flex",alignItems:"center",gap:6}}>{d.nickname} <span className="pill" style={{background:TEAL+"1A",color:TEAL,fontWeight:800}}>{d.badge}</span></div>
+    <div style={{fontSize:12.5,color:MUTED,marginTop:3}}>글 {d.post_count} · 받은 좋아요 {d.like_total}</div></div>
+  </div>
+  <div style={{fontWeight:800,fontSize:14,margin:"16px 2px 8px"}}>작성한 글</div>
+  {d.posts.length?d.posts.map(p=><PostCard key={p.id} p={p} onOpen={x=>onOpenPost(x.id)}/>):<div className="card" style={{padding:24}}><Empty>작성한 글이 없습니다.</Empty></div>}
+  <div style={{height:80}}/>
+  <BackBtn onBack={onBack}/>
+ </div>);
+}
+
+/* ====================== 앱 ====================== */
+function App(){
+ const [status,setStatus]=useState("loading");
+ const [data,setData]=useState(null);
+ const [tab,setTab]=useState("home");
+ const [unit,setUnit]=useState("m2");
+ const [mapCfg,setMapCfg]=useState({key:"",enabled:false});
+ const [sel,setSel]=useState(null);
+ const DEV=useMemo(()=>deviceId(),[]);
+ const [favs,setFavs]=useState([]);
+ const [myGu,setMyGu]=useState("");
+ const [recents,setRecents]=useState([]);
+ const [searches,setSearches]=useState([]);
+ const prefsLoaded=React.useRef(false);
+ const [account,setAccount]=useState(null);
+ const [authCfg,setAuthCfg]=useState(null);
+ const [loginOpen,setLoginOpen]=useState(false);
+ const [acctMenu,setAcctMenu]=useState(false);
+ const [searchOpen,setSearchOpen]=useState(false);
+ const [openListingId,setOpenListingId]=useState(null);
+ const [notifOpen,setNotifOpen]=useState(false),[unread,setUnread]=useState(0),[openPostId,setOpenPostId]=useState(null);
+ const refreshUnread=React.useCallback(()=>{ if(!getToken())return setUnread(0);
+  fetch(`${API}/notifications/unread_count`,{headers:authHeader()}).then(r=>r.ok?r.json():null).then(j=>{if(j)setUnread(j.unread||0);}).catch(()=>{});
+ },[]);
+ useEffect(()=>{refreshUnread();},[account,refreshUnread]);
+ useEffect(()=>{
+  const m=(window.location.hash||"").match(/token=([^&]+)/);
+  if(m){setToken(decodeURIComponent(m[1]));try{history.replaceState(null,"",window.location.pathname+window.location.search);}catch(_){}}
+  fetch(`${API}/auth/config`).then(r=>r.json()).then(setAuthCfg).catch(()=>setAuthCfg({providers:{},dev_login:true,enabled:true,offline:true}));
+  if(getToken())fetch(`${API}/auth/me`,{headers:authHeader()}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.account)setAccount(j.account);}).catch(()=>{});
+ },[]);
+ const doSocial=async(p)=>{try{const j=await fetch(`${API}/auth/login/${p}?device_id=${DEV}`).then(r=>r.json());if(j&&j.url){window.location.href=j.url;}else{alert(j&&j.detail?j.detail:"로그인 설정이 필요합니다.");}}catch(_){alert("로그인 준비 중 오류가 발생했습니다.");}};
+ const doDev=async(role)=>{const body={device_id:DEV,nickname:"테스트 사용자",role};
+  try{const r=await fetch(`${API}/auth/dev-login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+   if(r.ok){const j=await r.json();setToken(j.token);setAccount(j.account);setLoginOpen(false);return;}}catch(_){}
+  setToken("demo-"+role);setAccount({id:0,role,nickname:"테스트 사용자",provider:"dev"});setLoginOpen(false);
+ };
+ const doLogout=()=>{setToken("");setAccount(null);setAcctMenu(false);fetch(`${API}/auth/logout`,{method:"POST"}).catch(()=>{});};
+ const changeRole=async(role)=>{setAcctMenu(false);
+  try{const r=await fetch(`${API}/auth/role`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({role})});
+   if(r.ok){const j=await r.json();if(j.token)setToken(j.token);setAccount(j.account);return;}}catch(_){}
+  setAccount(a=>a?{...a,role}:a);
+ };
+ useEffect(()=>{fetch(`${API}/favorites?device_id=${DEV}`,{headers:authHeader()}).then(r=>r.json()).then(j=>setFavs(j.items||[])).catch(()=>{});},[DEV,account]);
+ useEffect(()=>{
+  fetch(`${API}/me/prefs?device_id=${DEV}`,{headers:authHeader()}).then(r=>r.json()).then(j=>{const d=j.data||{};if(d.unit)setUnit(d.unit);if(d.my_gu)setMyGu(d.my_gu);}).catch(()=>{}).finally(()=>{prefsLoaded.current=true;});
+  fetch(`${API}/me/recent?device_id=${DEV}`,{headers:authHeader()}).then(r=>r.json()).then(j=>setRecents(j.items||[])).catch(()=>{});
+  fetch(`${API}/me/searches?device_id=${DEV}`,{headers:authHeader()}).then(r=>r.json()).then(j=>setSearches(j.items||[])).catch(()=>{});
+ },[DEV,account]);
+ const saveSearch=useCallback((name,filters)=>{
+  const tmp={id:"tmp"+Date.now(),name,filters};
+  setSearches(cur=>[tmp,...cur]);
+  fetch(`${API}/me/searches`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:DEV,name,filters})})
+   .then(r=>r.json()).then(j=>{if(j&&j.id)setSearches(cur=>cur.map(s=>s.id===tmp.id?{...s,id:j.id}:s));}).catch(()=>{});
+ },[DEV]);
+ const deleteSearch=useCallback((id)=>{
+  setSearches(cur=>cur.filter(s=>s.id!==id));
+  if(typeof id==="number")fetch(`${API}/me/searches/${id}?device_id=${DEV}`,{method:"DELETE",headers:authHeader()}).catch(()=>{});
+ },[DEV]);
+ useEffect(()=>{ if(!prefsLoaded.current)return;
+  fetch(`${API}/me/prefs`,{method:"PUT",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:DEV,data:{unit,my_gu:myGu}})}).catch(()=>{});
+ },[unit,myGu,DEV]);
+ const isFav=useCallback(tid=>favs.some(f=>f.target_id===tid),[favs]);
+ const toggleFav=useCallback((item)=>{
+  const tid=favId(item);
+  const meta={gu:item.gu,dong:item.dong,property_type:item.property_type,lawd_cd:item.lawd_cd,complex_name:item.complex_name||item.name};
+  setFavs(cur=>{
+   if(cur.some(f=>f.target_id===tid)){
+    fetch(`${API}/favorites?device_id=${DEV}&target_type=complex&target_id=${encodeURIComponent(tid)}`,{method:"DELETE",headers:authHeader()}).catch(()=>{});
+    return cur.filter(x=>x.target_id!==tid);
+   }
+   const row={target_id:tid,target_type:"complex",name:item.complex_name||item.name,meta};
+   fetch(`${API}/favorites`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:DEV,...row})}).catch(()=>{});
+   return [row,...cur];
+  });
+ },[DEV]);
+ const toggleRegion=useCallback((gu)=>{
+  const tid="region:"+gu;
+  setFavs(cur=>{
+   if(cur.some(f=>f.target_id===tid)){
+    fetch(`${API}/favorites?device_id=${DEV}&target_type=region&target_id=${encodeURIComponent(tid)}`,{method:"DELETE",headers:authHeader()}).catch(()=>{});
+    return cur.filter(x=>x.target_id!==tid);
+   }
+   const row={target_id:tid,target_type:"region",name:gu,meta:{gu}};
+   fetch(`${API}/favorites`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:DEV,...row})}).catch(()=>{});
+   return [row,...cur];
+  });
+ },[DEV]);
+ const openComplex=useCallback((it)=>{ if(it&&it.complex_name){ setSel({name:it.complex_name,lawd_cd:it.lawd_cd,property_type:it.property_type});
+   const tid=favId(it); const row={target_id:tid,name:it.complex_name,meta:{lawd_cd:it.lawd_cd,property_type:it.property_type,gu:it.gu,dong:it.dong}};
+   setRecents(cur=>[row,...cur.filter(r=>r.target_id!==tid)].slice(0,10));
+   fetch(`${API}/me/recent`,{method:"POST",headers:{"Content-Type":"application/json",...authHeader()},body:JSON.stringify({device_id:DEV,...row})}).catch(()=>{});
+  } window.scrollTo(0,0); },[DEV]);
+ const [priceGu,setPriceGu]=useState("전체");
+ const goGu=useCallback((guName)=>{ setPriceGu(guName||"전체"); setSel(null); setTab("price"); window.scrollTo(0,0); },[]);
+ useEffect(()=>{fetch(`${API}/config`).then(r=>r.json())
+  .then(c=>setMapCfg({key:c.naver_map_client_id||"",enabled:!!c.map_enabled})).catch(()=>{});},[]);
+
+ const load=useCallback(async()=>{setStatus("loading");
+  try{
+   const [fd,rk,x,bd]=await Promise.all([
+    fetch(`${API}/home/feed?property_type=apartment`).then(r=>r.json()),
+    fetch(`${API}/dashboard/ranking?property_type=apartment&limit=300`).then(r=>r.json()),
+    fetch(`${API}/transactions?limit=200`).then(r=>r.json()),
+    fetch(`${API}/dashboard/board?property_type=apartment`).then(r=>r.json())]);
+   setData({contains_sample_data:rk.contains_sample_data,feed:fd,ranking:rk,tx:x.items||[],board:bd});
+   setStatus("live");
+  }catch(e){setData(DEMO);setStatus("demo");}
+ },[]);
+ useEffect(()=>{load();},[load]);
+
+ const loadRanking=useCallback(async(type,band="all")=>{try{
+  const rk=await fetch(`${API}/dashboard/ranking?property_type=${type}&limit=300&area_band=${band}`).then(r=>r.json());
+  setData(p=>({...p,ranking:rk}));}catch(e){setData(p=>({...p,ranking:demoRanking(type,band)}));}},[]);
+
+ const NAV=[["home","홈"],["rank","랭킹"],["price","시세"],["listing","매물"],["board","게시판"],["map","지도"],["news","소식"]];
+ return (<UnitCtx.Provider value={unit}><div>
+  <div style={{background:"linear-gradient(120deg,#0F766E 0%,#12A594 55%,#3BC9A8 100%)",color:"#EAF2F0"}}>
+   <div className="wrap" style={{paddingBottom:0,display:"flex",alignItems:"center",gap:10,padding:"12px 16px"}}>
+    <span style={{fontWeight:800,fontSize:17,letterSpacing:"-0.01em"}}>청주 시세</span>
+    <button onClick={()=>setUnit(u=>u==="m2"?"py":"m2")} title="면적 단위 전환"
+     style={{marginLeft:"auto",fontSize:12,fontWeight:800,padding:"7px 11px",borderRadius:8,border:"none",cursor:"pointer",background:"rgba(255,255,255,.16)",color:"#EAF2F0"}}>{unit==="m2"?"㎡":"평"}</button>
+    <button onClick={load} style={{fontSize:12.5,fontWeight:700,padding:"7px 12px",borderRadius:8,border:"none",cursor:"pointer",background:"#EAF2F0",color:TEAL}}>새로고침</button>
+    {account&&<button onClick={()=>setNotifOpen(true)} aria-label="알림" style={{position:"relative",fontSize:15,padding:"6px 9px",borderRadius:8,border:"none",cursor:"pointer",background:"rgba(255,255,255,.16)",color:"#EAF2F0"}}>🔔
+     {unread>0&&<span style={{position:"absolute",top:-5,right:-5,minWidth:17,height:17,borderRadius:9,background:"#C8322A",color:"#fff",fontSize:10,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 4px"}}>{unread>99?"99+":unread}</span>}
+    </button>}
+    {account
+     ? <div style={{position:"relative"}}>
+        <button onClick={()=>setAcctMenu(v=>!v)} style={{fontSize:12,fontWeight:800,padding:"7px 11px",borderRadius:8,border:"none",cursor:"pointer",background:"rgba(255,255,255,.16)",color:"#EAF2F0",maxWidth:120,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{account.nickname||"내 계정"}{account.role==="agent"?" · 중개":""} ▾</button>
+        {acctMenu&&<div style={{position:"absolute",right:0,top:"112%",zIndex:90,background:"#fff",borderRadius:12,boxShadow:"0 10px 28px rgba(30,64,90,.22)",padding:6,minWidth:172,color:INK}}>
+         <div style={{fontSize:11,color:MUTED,padding:"6px 10px 3px",fontWeight:700}}>역할</div>
+         <button onClick={()=>changeRole("user")} style={{display:"block",width:"100%",textAlign:"left",border:"none",background:account.role==="user"?"rgba(15,118,110,.10)":"none",color:account.role==="user"?TEAL:INK,fontWeight:700,fontSize:13.5,padding:"9px 10px",borderRadius:8,cursor:"pointer"}}>개인 사용자</button>
+         <button onClick={()=>changeRole("agent")} style={{display:"block",width:"100%",textAlign:"left",border:"none",background:account.role==="agent"?"rgba(15,118,110,.10)":"none",color:account.role==="agent"?TEAL:INK,fontWeight:700,fontSize:13.5,padding:"9px 10px",borderRadius:8,cursor:"pointer"}}>중개업자</button>
+         <div style={{height:1,background:"rgba(99,120,128,.14)",margin:"5px 6px"}}/>
+         <button onClick={doLogout} style={{display:"block",width:"100%",textAlign:"left",border:"none",background:"none",color:UP,fontWeight:700,fontSize:13.5,padding:"9px 10px",borderRadius:8,cursor:"pointer"}}>로그아웃</button>
+        </div>}
+       </div>
+     : <button onClick={()=>setLoginOpen(true)} style={{fontSize:12.5,fontWeight:800,padding:"7px 12px",borderRadius:8,border:"none",cursor:"pointer",background:"rgba(255,255,255,.16)",color:"#EAF2F0"}}>로그인</button>}
+   </div>
+  </div>
+  <div className="wrap">
+   <Banner status={status} data={data}/>
+   {!sel&&<div onClick={()=>setSearchOpen(true)} style={{display:"flex",alignItems:"center",gap:9,margin:"12px 0 2px",background:"#fff",border:"1px solid rgba(99,120,128,.16)",borderRadius:12,padding:"11px 13px",cursor:"text",boxShadow:"0 1px 4px rgba(30,64,90,.05)"}}>
+    <Icon name="search" active size={18}/><span style={{color:MUTED,fontSize:14}}>단지·지역·매물 검색</span>
+   </div>}
+   {!data?<div style={{padding:60,textAlign:"center",color:MUTED}}>불러오는 중…</div>:
+    sel?<Detail sel={sel} mapCfg={mapCfg} onBack={()=>setSel(null)} isFav={isFav} onToggleFav={toggleFav}/>:
+    tab==="home"?<Board board={data.board} favs={favs} onOpen={openComplex} onToggleFav={toggleFav} go={setTab} onGu={goGu} myGu={myGu} setMyGu={setMyGu} recents={recents} onToggleRegion={toggleRegion}/>:
+    tab==="rank"?<Rank d={data} onType={loadRanking} mapCfg={mapCfg} onOpen={openComplex}/>:
+    tab==="price"?<Price tx={data.tx} onOpen={openComplex} initialGu={priceGu} searches={searches} onSave={saveSearch} onDelete={deleteSearch}/>:
+    tab==="listing"?<ListingsTab account={account} onNeedLogin={()=>setLoginOpen(true)} openId={openListingId} onConsumeOpen={()=>setOpenListingId(null)}/>:
+    tab==="board"?<CommunityTab account={account} onNeedLogin={()=>setLoginOpen(true)} onOpenComplex={openComplex} openId={openPostId} onConsumeOpen={()=>setOpenPostId(null)}/>:
+    tab==="map"?<HeatTab mapCfg={mapCfg} onOpen={openComplex} onGu={goGu}/>:
+    <News feed={data.feed}/>}
+   <footer style={{marginTop:22,fontSize:11.5,color:MUTED,lineHeight:1.7}}>
+    실거래가는 신고 지연·정정·해제가 있을 수 있는 <b>참고용</b> 정보(법적 효력 없음)입니다. 자료: 국토교통부 실거래가.</footer>
+  </div>
+  {!sel && <div className="nav"><div className="nav-inner">
+   {NAV.map(([k,l])=>(<button key={k} className={"nav-btn "+(tab===k?"on":"")} onClick={()=>setTab(k)}>
+    <Icon name={k} active={tab===k}/>{l}</button>))}
+  </div></div>}
+  {searchOpen&&<SearchOverlay onClose={()=>setSearchOpen(false)}
+    onComplex={it=>{setSearchOpen(false);openComplex(it);}}
+    onGu={g=>{setSearchOpen(false);goGu(g);}}
+    onListing={id=>{setSearchOpen(false);setOpenListingId(id);setTab("listing");window.scrollTo(0,0);}}/>}
+  {notifOpen&&<NotificationsOverlay onClose={()=>setNotifOpen(false)} onAllRead={()=>setUnread(0)}
+    onOpenPost={pid=>{setNotifOpen(false);setOpenPostId(pid);setTab("board");window.scrollTo(0,0);}}/>}
+  {loginOpen&&<div onClick={()=>setLoginOpen(false)} style={{position:"fixed",inset:0,background:"rgba(20,30,35,.45)",zIndex:100,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
+   <div onClick={e=>e.stopPropagation()} style={{background:"#fff",width:"100%",maxWidth:460,borderRadius:"20px 20px 0 0",padding:"20px 18px 28px",boxShadow:"0 -8px 30px rgba(0,0,0,.2)"}}>
+    <div style={{width:38,height:4,borderRadius:2,background:"#dfe5e5",margin:"0 auto 14px"}}/>
+    <div style={{fontWeight:800,fontSize:18}}>로그인</div>
+    <div style={{fontSize:12.5,color:MUTED,margin:"4px 0 16px",lineHeight:1.6}}>로그인하면 관심·매물을 계정에 저장해 여러 기기에서 이어볼 수 있어요. 닉네임만 받으며 민감정보는 저장하지 않습니다.</div>
+    {authCfg&&authCfg.providers&&authCfg.providers.kakao&&<button onClick={()=>doSocial("kakao")} style={{width:"100%",border:"none",background:"#FEE500",color:"#191600",fontWeight:800,fontSize:15,padding:"13px",borderRadius:12,cursor:"pointer",marginBottom:9}}>카카오로 시작하기</button>}
+    {authCfg&&authCfg.providers&&authCfg.providers.naver&&<button onClick={()=>doSocial("naver")} style={{width:"100%",border:"none",background:"#03C75A",color:"#fff",fontWeight:800,fontSize:15,padding:"13px",borderRadius:12,cursor:"pointer",marginBottom:9}}>네이버로 시작하기</button>}
+    {(!authCfg||authCfg.dev_login||!(authCfg.providers&&(authCfg.providers.kakao||authCfg.providers.naver)))&&<React.Fragment>
+     <div style={{fontSize:11.5,color:MUTED,margin:"12px 0 7px",fontWeight:700}}>또는 개발용 로그인(테스트)</div>
+     <div style={{display:"flex",gap:8}}>
+      <button onClick={()=>doDev("user")} style={{flex:1,border:"1px solid "+TEAL,background:"rgba(15,118,110,.08)",color:TEAL,fontWeight:800,fontSize:14,padding:"12px",borderRadius:12,cursor:"pointer"}}>개인으로</button>
+      <button onClick={()=>doDev("agent")} style={{flex:1,border:"1px solid "+TEAL,background:TEAL,color:"#fff",fontWeight:800,fontSize:14,padding:"12px",borderRadius:12,cursor:"pointer"}}>중개업자로</button>
+     </div>
+    </React.Fragment>}
+    <button onClick={()=>setLoginOpen(false)} style={{width:"100%",border:"none",background:"none",color:MUTED,fontWeight:700,fontSize:13.5,padding:"12px 0 0",cursor:"pointer"}}>닫기</button>
+   </div>
+  </div>}
+ </div></UnitCtx.Provider>);
+}
+function Banner({status,data}){
+ let bg,fg,text;
+ if(status==="loading"){bg="#E7EDED";fg=MUTED;text="데이터를 불러오는 중…";}
+ else if(status==="live"){const s=data&&data.contains_sample_data;bg=s?"#FFF6DC":"#E4F2E8";fg=s?"#7a5b00":"#1d6b3a";
+  text=s?"백엔드 연결됨 · 실거래에 모의데이터 포함(is_sample)":"백엔드 연결됨 · 실거래 데이터 표시 중";}
+ else{bg="#FFF1E8";fg="#9a4a1f";text="백엔드 미응답 — 내장 예시(모의)데이터 표시 중. 'python run.py' 후 새로고침.";}
+ return <div style={{background:bg,color:fg,borderRadius:10,padding:"9px 13px",margin:"12px 0 8px",fontSize:12.5,fontWeight:600}}>
+  {status==="live"?"● ":status==="demo"?"▲ ":"… "}{text}</div>;
+}
+
+/* ---------------- 홈: 대시보드 ---------------- */
+function FavList({favs,onOpen,onToggleFav,onGu,onToggleRegion}){
+ if(!favs||!favs.length)return null;
+ const regions=favs.filter(f=>f.target_type==="region");
+ const complexes=favs.filter(f=>f.target_type!=="region");
+ return (<React.Fragment>
+  {regions.length>0&&<Collapsible icon="star" defaultOpen={true} title="관심 지역">
+   <div style={{padding:"4px 14px"}}>
+    {regions.map((f,i)=>{const gu=(f.meta&&f.meta.gu)||f.name;
+     return <div key={i} className="listrow">
+      <div style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"center",gap:6}} onClick={()=>onGu&&onGu(gu)}>
+       <span style={{width:10,height:10,borderRadius:3,background:guColor(gu),display:"inline-block",flex:"none"}}/>
+       <span style={{fontWeight:700}}>{gu}</span><span style={{color:TEAL,fontSize:13}}>›</span>
+      </div>
+      <button onClick={()=>onToggleRegion&&onToggleRegion(gu)} style={{marginLeft:"auto",border:"none",background:"none",cursor:"pointer",padding:4}} title="관심 지역 해제"><Icon name="star" active size={18}/></button>
+     </div>;})}
+   </div>
+  </Collapsible>}
+  {complexes.length>0&&<Collapsible icon="star" defaultOpen={true} title="관심 단지">
+   <div style={{padding:"4px 14px"}}>
+    {complexes.map((f,i)=>{const m=f.meta||{};const it={complex_name:f.name||m.complex_name,lawd_cd:m.lawd_cd,property_type:m.property_type,gu:m.gu,dong:m.dong};
+     return <div key={i} className="listrow">
+      <div style={{minWidth:0,cursor:"pointer"}} onClick={()=>onOpen&&onOpen(it)}>
+       <span style={{fontWeight:600}}>{f.name}</span>
+       <span style={{color:MUTED,fontSize:12,marginLeft:6}}>{m.gu?guOf(m.gu):""}{m.dong?` · ${m.dong}`:""}{m.property_type?` · ${TYPE_LABEL[m.property_type]||""}`:""}</span>
+      </div>
+      <button onClick={()=>onToggleFav&&onToggleFav(it)} style={{marginLeft:"auto",border:"none",background:"none",cursor:"pointer",padding:4}} title="관심 해제"><Icon name="star" active size={18}/></button>
+     </div>;})}
+   </div>
+  </Collapsible>}
+ </React.Fragment>);
+}
+function RecentList({recents,onOpen}){
+ if(!recents||!recents.length)return null;
+ return (<Collapsible icon="search" defaultOpen={true} title="최근 본 단지">
+  <div style={{padding:"4px 14px"}}>
+   {recents.map((r,i)=>{const m=r.meta||{};const it={complex_name:r.name||m.complex_name,lawd_cd:m.lawd_cd,property_type:m.property_type,gu:m.gu,dong:m.dong};
+    return <div key={i} className="listrow" style={{cursor:"pointer"}} onClick={()=>onOpen&&onOpen(it)}>
+     <span style={{fontWeight:600}}>{r.name}</span>
+     <span style={{color:MUTED,fontSize:12,marginLeft:6}}>{m.gu?guOf(m.gu):""}{m.dong?` · ${m.dong}`:""}{m.property_type?` · ${TYPE_LABEL[m.property_type]||""}`:""}</span>
+     <span style={{marginLeft:"auto",color:MUTED,fontSize:18,flex:"none"}}>›</span>
+    </div>;})}
+  </div>
+ </Collapsible>);
+}
+function Board({board,favs,onOpen,onToggleFav,go,onGu,myGu,setMyGu,recents,onToggleRegion}){
+ const b=board||{}, gt=b.gu_trend||{months:[],series:[]}, vol=b.volume||{};
+ const unit=useUnit();
+ const GU4=["상당구","서원구","흥덕구","청원구"];
+ const regionFav=new Set((favs||[]).filter(f=>f.target_type==="region").map(f=>(f.meta&&f.meta.gu)||f.name));
+ // 내 동네 우선 정렬
+ const sortMine=(arr,key)=>myGu?[...arr].sort((a,b)=>(b[key]===myGu?1:0)-(a[key]===myGu?1:0)):arr;
+ const gus=sortMine(b.gu_ranking||[],"gu");
+ const recent=sortMine(b.recent_by_gu||[],"gu");
+ const maxpp=Math.max(1,...(b.gu_ranking||[]).map(g=>g.median_pyeong||0));
+ const favComplexGus=new Set((favs||[]).filter(f=>f.target_type!=="region").map(f=>f.meta&&f.meta.gu).filter(Boolean));
+ const recs=[];
+ (b.recent_by_gu||[]).forEach(grp=>(grp.items||[]).forEach(it=>{
+  if(!it.complex_name||!it.is_high)return;
+  let reason="최근 신고가",pri=3;
+  if(grp.gu===myGu){reason="내 동네 신고가";pri=1;}
+  else if(regionFav.has(grp.gu)||favComplexGus.has(grp.gu)){reason="관심 지역 신고가";pri=2;}
+  recs.push({...it,gu:grp.gu,reason,pri});
+ }));
+ recs.sort((a,b)=>a.pri-b.pri);
+ const recTop=recs.slice(0,4);
+ return (<div style={{marginTop:6}}>
+  {/* 내 동네 */}
+  <div className="card" style={{padding:"10px 12px",marginBottom:2}}>
+   <div style={{fontSize:12,color:MUTED,fontWeight:600,marginBottom:7}}>내 동네</div>
+   <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+    {GU4.map(g=>(<button key={g} onClick={()=>setMyGu&&setMyGu(myGu===g?"":g)}
+      className={"tog "+(myGu===g?"on":"")} style={{padding:"6px 11px",fontSize:12.5}}>{g}</button>))}
+   </div>
+  </div>
+  <FavList favs={favs} onOpen={onOpen} onToggleFav={onToggleFav} onGu={onGu} onToggleRegion={onToggleRegion}/>
+  <RecentList recents={recents} onOpen={onOpen}/>
+
+  {recTop.length>0&&<Collapsible icon="star" defaultOpen={true} title={<React.Fragment>맞춤 추천 <span style={{fontWeight:500,color:MUTED,fontSize:12}}>(관심·내 동네 기반)</span></React.Fragment>}>
+   <div style={{padding:"4px 14px"}}>
+    {recTop.map((t,i)=>(<div key={i} className="listrow" style={{cursor:"pointer"}}
+      onClick={()=>onOpen&&onOpen({complex_name:t.complex_name,lawd_cd:t.lawd_cd,property_type:t.property_type})}>
+     <div style={{minWidth:0}}>
+      <div style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis"}}>{t.complex_name} <span className="pill" style={{background:t.pri===1?"rgba(15,118,110,.14)":t.pri===2?"rgba(225,120,40,.16)":"#FBE3E0",color:t.pri===1?TEAL:t.pri===2?"#A85420":UP}}>{t.reason}</span></div>
+      <div style={{fontSize:12,color:MUTED}}>{t.gu} · {fmtArea(t.exclusive_area,unit)}{t.floor?` · ${t.floor}층`:""}{t.contract_date?` · ${t.contract_date}`:""}</div>
+     </div>
+     <span style={{marginLeft:"auto",fontWeight:800,flex:"none"}} className="num">{eok(t.deal_amount)}</span>
+    </div>))}
+    <div style={{fontSize:11,color:MUTED,margin:"4px 0 8px"}}>※ 데이터 기반 참고 정보이며 투자 권유가 아닙니다.</div>
+   </div>
+  </Collapsible>}
+
+  <Collapsible icon="star" defaultOpen={true} title={<React.Fragment>대장아파트 <span style={{fontWeight:500,color:MUTED,fontSize:12}}>(대표 평형별 · 대표가 중앙값)</span></React.Fragment>}>
+   <div style={{padding:"4px 14px 10px"}}>
+   {(b.landmark_by_band||[]).map(grp=>(
+    <div key={grp.key} style={{marginTop:6}}>
+     <div style={{fontSize:12,color:MUTED,fontWeight:700,margin:"6px 2px 2px"}}>{grp.label}</div>
+     {grp.items&&grp.items.length?grp.items.map((a,i)=>(
+      <div key={i} className="listrow" style={{cursor:"pointer"}}
+        onClick={()=>onOpen&&onOpen({complex_name:a.name,lawd_cd:a.code,property_type:b.property_type||"apartment"})}>
+       <span className={"rankno "+(a.rank<=3?"top":"")}>{a.rank}</span>
+       <div style={{minWidth:0}}>
+        <div style={{fontWeight:700,overflow:"hidden",textOverflow:"ellipsis"}}>{a.name} {a.is_sample&&<ExBadge/>}</div>
+        <div style={{fontSize:12,color:MUTED}}>{a.gu}{a.dong?` · ${a.dong}`:""}{a.area?` · ${fmtArea(a.area,unit)}`:""}{a.count?` · ${a.count}건`:""}</div>
+       </div>
+       <div style={{marginLeft:"auto",textAlign:"right",flex:"none"}}>
+        <div className="num" style={{fontWeight:800}}>{eok(a.price)}</div>
+        {a.ppm&&<div className="num" style={{fontSize:11.5,color:MUTED}}>평 {a.ppm.toLocaleString("ko-KR")}</div>}
+       </div>
+      </div>)):<div style={{fontSize:12,color:MUTED,padding:"2px 2px 4px"}}>표본 부족</div>}
+    </div>))}
+   </div>
+  </Collapsible>
+
+  <Collapsible icon="price" defaultOpen={true} title={<React.Fragment>구별 매매 추이 <span style={{fontWeight:500,color:MUTED,fontSize:12}}>(월 평균)</span></React.Fragment>}>
+   <div style={{padding:16}}>
+   {gt.series&&gt.series.some(s=>(s.values||[]).some(v=>v!=null))?<MultiLine months={gt.months} series={gt.series}/>:<Empty>추이를 그릴 표본이 부족합니다.</Empty>}
+   {vol.count!=null&&<div style={{marginTop:8,fontSize:12.5,color:MUTED}}>이번 달 거래량 <b className="num">{vol.count}건</b> <Delta v={vol.dM}/></div>}
+   </div>
+  </Collapsible>
+
+  <Collapsible icon="rank" defaultOpen={true} title={<React.Fragment>구별 매매가 랭킹 <span style={{fontWeight:500,color:MUTED,fontSize:12}}>(평단가 중앙값)</span></React.Fragment>}>
+   <div style={{padding:"12px 14px"}}>
+   {gus.map((g,i)=>(<div key={i} style={{margin:"9px 0",background:g.gu===myGu?"rgba(15,118,110,.06)":"transparent",borderRadius:8,padding:g.gu===myGu?"6px 8px":0}}>
+    <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+     <span style={{width:11,height:11,borderRadius:3,background:guColor(g.gu),display:"inline-block",flex:"none"}}/>
+     <span style={{fontWeight:700,cursor:"pointer"}} onClick={()=>onGu&&onGu(g.gu)}>{g.gu}</span>
+     <button onClick={()=>onToggleRegion&&onToggleRegion(g.gu)} style={{border:"none",background:"none",cursor:"pointer",padding:"0 2px",flex:"none"}} title="관심 지역"><Icon name="star" active={regionFav.has(g.gu)} size={15}/></button>
+     {g.gu===myGu&&<span className="pill" style={{background:"rgba(15,118,110,.14)",color:TEAL}}>내 동네</span>}
+     {g.low_sample&&<span className="pill ex">표본부족</span>}
+     {g.month_count!=null&&<span style={{color:MUTED,fontSize:11.5}}>이번달 {g.month_count}건</span>}
+     <span style={{marginLeft:"auto"}} className="num">{pyeong(g.median_pyeong)} <span style={{color:MUTED,fontSize:11.5,fontWeight:500}}>· 매매 {eok(g.median_mae)}</span></span>
+    </div>
+    <div style={{height:8,background:"#EEF1F1",borderRadius:4,marginTop:5,overflow:"hidden"}}>
+     <div style={{height:"100%",width:`${Math.round((g.median_pyeong||0)/maxpp*100)}%`,background:guColor(g.gu),borderRadius:4}}/>
+    </div>
+   </div>))}
+  </div>
+  </Collapsible>
+
+  <Collapsible icon="search" defaultOpen={true} title={<React.Fragment>구별 최신 실거래 <span style={{fontWeight:500,color:MUTED,fontSize:12}}>(가격순)</span></React.Fragment>}>
+   <div style={{padding:"4px 12px 8px"}}>
+  {recent.map((grp,i)=>(<div key={i} style={{marginBottom:8}}>
+   <div style={{display:"flex",alignItems:"center",margin:"6px 2px 4px"}}>
+    <span style={{width:10,height:10,borderRadius:3,background:guColor(grp.gu),display:"inline-block",marginRight:6}}/>
+    <span style={{fontWeight:700,fontSize:13,cursor:"pointer",color:TEAL}} onClick={()=>onGu&&onGu(grp.gu)}>{grp.gu} ›</span>
+    {grp.gu===myGu&&<span className="pill" style={{marginLeft:6,background:"rgba(15,118,110,.14)",color:TEAL}}>내 동네</span>}
+   </div>
+   <div className="card" style={{padding:"4px 14px"}}>
+    {grp.items&&grp.items.length?grp.items.map((t,j)=>(<div key={j} className="listrow" style={{cursor:t.complex_name?"pointer":"default"}}
+      onClick={()=>t.complex_name&&onOpen&&onOpen({complex_name:t.complex_name,lawd_cd:t.lawd_cd,property_type:t.property_type})}>
+     <div style={{minWidth:0}}>
+      <div style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis"}}>{t.complex_name||"(단독·다가구)"} {t.is_high&&<span className="pill" style={{background:"#FBE3E0",color:UP}}>신고가</span>} {t.is_sample&&<ExBadge/>}</div>
+      <div style={{fontSize:12,color:MUTED}}>{t.dong||"—"} · {fmtArea(t.exclusive_area,unit)}{t.floor?` · ${t.floor}층`:""}{t.contract_date?` · ${t.contract_date}`:""}</div>
+     </div>
+     <span style={{marginLeft:"auto",fontWeight:800,flex:"none"}} className="num">{eok(t.deal_amount)}</span>
+    </div>)):<Empty>최근 거래 없음</Empty>}
+   </div>
+  </div>))}
+   </div>
+  </Collapsible>
+ </div>);
+}
+
+/* ---------------- 소식: 청약·뉴스·정책 ---------------- */
+function SubChip({children}){
+ return <span style={{fontSize:11.5,fontWeight:700,background:"rgba(15,118,110,.10)",color:TEAL,padding:"3px 8px",borderRadius:7,whiteSpace:"nowrap"}}>{children}</span>;
+}
+function SubCard({s}){
+ const c=s.status==="접수중"?{bg:"#E4F2E8",fg:"#1d6b3a"}:s.status==="접수예정"?{bg:"#E7EEF6",fg:"#1E5FC4"}:{bg:"#EEF1F1",fg:MUTED};
+ const cr=s.competition_range;
+ const compTxt=cr?(cr[0]===cr[1]?`${cr[0]}:1`:`${cr[0]}~${cr[1]}:1`):null;
+ const ht=s.house_types||[];
+ return (<div className="card" style={{padding:"12px 14px",marginBottom:8}}>
+  <div style={{display:"flex",alignItems:"center",gap:8}}>
+   <div style={{fontWeight:700,minWidth:0,overflow:"hidden",textOverflow:"ellipsis"}}>{s.name} {s.is_sample&&<ExBadge/>}</div>
+   <span className="statusdot" style={{marginLeft:"auto",background:c.bg,color:c.fg}}>{s.status}</span>
+  </div>
+  <div style={{fontSize:12,color:MUTED,marginTop:3}}>{[s.location,s.period,s.units?`총 ${s.units}세대`:null].filter(Boolean).join(" · ")}</div>
+  {(s.price||compTxt||s.min_score!=null)&&<div style={{display:"flex",flexWrap:"wrap",gap:"5px 7px",marginTop:8}}>
+   {s.price&&<SubChip>분양가 {s.price}</SubChip>}
+   {compTxt&&<SubChip>경쟁률 {compTxt}</SubChip>}
+   {s.min_score!=null&&<SubChip>최저가점 {s.min_score}</SubChip>}
+  </div>}
+  {ht.length>0&&<div style={{marginTop:9,borderTop:"1px solid rgba(99,120,128,.12)",paddingTop:7}}>
+   <div style={{fontSize:11,color:MUTED,marginBottom:3}}>주택형별</div>
+   {ht.map((h,i)=>(<div key={i} style={{display:"flex",gap:8,fontSize:12.5,padding:"2px 0",alignItems:"baseline"}}>
+    <span style={{fontWeight:700,minWidth:50,flex:"none"}}>{h.type||"-"}</span>
+    <span className="num" style={{color:MUTED}}>{[h.units?`${h.units}세대`:null,h.price,h.competition?`경쟁 ${h.competition}`:null,(h.min_score!=null)?`가점 ${h.min_score}`:null].filter(Boolean).join(" · ")||"집계 전"}</span>
+   </div>))}
+  </div>}
+ </div>);
+}
+function News({feed}){
+ feed=feed||{};
+ return (<div style={{marginTop:6}}>
+  {feed.data_pending&&<div style={{background:"#FFF6DC",color:"#7a5b00",borderRadius:10,padding:"9px 13px",margin:"4px 0 0",fontSize:12.5,fontWeight:600,lineHeight:1.6}}>
+   ⓘ {feed.notice||"청약·뉴스 일부는 준비중입니다."} <b>예시</b> 배지가 붙은 항목은 실제 정보가 아닙니다.</div>}
+
+  <Collapsible icon="build" defaultOpen={true} title="청약·분양 소식">
+   <div style={{padding:"8px 12px 2px"}}>
+   {(feed.subscriptions||[]).length?(feed.subscriptions||[]).map((s,i)=><SubCard key={i} s={s}/>)
+    :<Empty>현재 청주 지역 청약 공고가 없습니다.</Empty>}
+   </div>
+  </Collapsible>
+
+  <Collapsible icon="news" defaultOpen={true} title="부동산 뉴스">
+   <div style={{padding:"4px 14px"}}>
+   {(feed.news||[]).map((n,i)=>{const inner=(<React.Fragment>
+     <div style={{minWidth:0}}>
+      <div style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis"}}>{n.title} {n.is_sample&&<ExBadge/>}</div>
+      {n.summary&&<div style={{fontSize:12,color:MUTED,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{n.summary}</div>}
+      <div style={{fontSize:11.5,color:MUTED,marginTop:1}}>{n.source} · {n.date}</div>
+     </div>
+     <span style={{marginLeft:"auto",color:MUTED,fontSize:18}}>›</span>
+    </React.Fragment>);
+    return (n.url&&n.url!=="#")
+     ? <a key={i} className="listrow" href={n.url} target="_blank" rel="noopener noreferrer" style={{textDecoration:"none",color:"inherit"}}>{inner}</a>
+     : <div key={i} className="listrow">{inner}</div>;})}
+   </div>
+  </Collapsible>
+
+  <Collapsible icon="doc" defaultOpen={true} title="정책·지원">
+   <div style={{padding:"4px 14px"}}>
+   {(feed.policies||[]).map((p2,i)=>(<div key={i} className="listrow" style={{alignItems:"flex-start"}}>
+    <div style={{minWidth:0}}>
+     <div style={{fontWeight:600}}>{p2.title} {p2.is_sample&&<ExBadge/>}</div>
+     <div style={{fontSize:12.5,color:MUTED,marginTop:2}}>{p2.summary}</div>
+     <div style={{fontSize:11.5,color:MUTED,marginTop:2}}>{p2.source} · {p2.date}</div>
+    </div>
+   </div>))}
+   </div>
+  </Collapsible>
+ </div>);
+}
+
+/* ---------------- 네이버 지도 ---------------- */
+function Notice({children}){return <div style={{background:"#FFF6DC",color:"#7a5b00",borderRadius:12,padding:"11px 14px",fontSize:12.5,fontWeight:600,lineHeight:1.6}}>{children}</div>;}
+function useNaver(clientId,enabled){
+ const [ready,setReady]=useState(false);
+ const [err,setErr]=useState(false);
+ useEffect(()=>{
+  if(!enabled||!clientId)return;
+  window.navermap_authFailure=function(){setErr(true);};
+  if(window.naver&&window.naver.maps){setReady(true);return;}
+  let sc=document.getElementById("naver-sdk");
+  if(sc){const t=setInterval(()=>{if(window.naver&&window.naver.maps){setReady(true);clearInterval(t);}},200);return ()=>clearInterval(t);}
+  sc=document.createElement("script");sc.id="naver-sdk";
+  sc.src=`https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${clientId}`;
+  sc.onload=()=>setReady(true); sc.onerror=()=>setErr(true);
+  document.head.appendChild(sc);
+ },[clientId,enabled]);
+ return {ready,err};
+}
+function RankMap({items,mapCfg}){
+ const {ready,err}=useNaver(mapCfg.key,mapCfg.enabled);
+ const ref=React.useRef(null);
+ const pts=(items||[]).filter(i=>i.lat&&i.lng);
+ const sig=pts.map(i=>`${i.rank}:${i.lat},${i.lng}`).join("|");
+ useEffect(()=>{
+  if(!ready||!ref.current||!window.naver)return;
+  const n=window.naver;
+  const center=pts.length?new n.maps.LatLng(pts[0].lat,pts[0].lng):new n.maps.LatLng(36.6424,127.489);
+  const map=new n.maps.Map(ref.current,{center,zoom:pts.length?13:11});
+  pts.forEach(it=>{const pos=new n.maps.LatLng(it.lat,it.lng);
+   const mk=new n.maps.Marker({position:pos,map});
+   const iw=new n.maps.InfoWindow({content:`<div style="padding:7px 10px;font-size:12px;white-space:nowrap;font-weight:600">#${it.rank} ${it.complex_name||"단지"}<br/><span style="color:#1A2128">${eok(it.deal_amount)}</span></div>`,borderWidth:0});
+   n.maps.Event.addListener(mk,"click",()=>iw.open(map,mk));});
+ },[ready,sig]);
+ if(!mapCfg.enabled)return <Notice>지도를 보려면 서버 <b>.env</b> 에 <b>NAVER_MAP_CLIENT_ID</b> 를 넣고 새로고침하세요. (네이버 클라우드 플랫폼 Maps의 Client ID)</Notice>;
+ if(err)return <Notice>네이버 지도 인증에 실패했습니다. 클라이언트 ID와 ‘Web 서비스 URL(도메인)’ 등록을 확인하세요.</Notice>;
+ return (<div>
+  <div ref={ref} style={{width:"100%",height:300,borderRadius:14,overflow:"hidden",background:"#E7EDED"}}/>
+  {ready&&!pts.length&&<div style={{marginTop:8}}><Notice>이 목록의 단지 좌표가 아직 없습니다. 서버에서 <b>python -m scripts.geocode</b> 실행 후 새로고침하세요. (매매가·평단가 순위에서 표시됩니다)</Notice></div>}
+  {!ready&&!err&&<div style={{padding:10,color:MUTED,fontSize:12.5}}>지도를 불러오는 중…</div>}
+ </div>);
+}
+
+/* ---------------- 평단가 히트맵 지도 ---------------- */
+function ppColor(v,min,max){const t=(max>min)?(v-min)/(max-min):0.5;const h=220-t*220;return `hsl(${h},75%,48%)`;}
+function HeatMap({data,mapCfg,onOpen,onGu,level}){
+ const {ready,err}=useNaver(mapCfg.key,mapCfg.enabled);
+ const ref=React.useRef(null);
+ const isDist=level==="district";
+ const src=isDist?(data.districts||[]):(data.points||[]).filter(p=>p.lat&&p.lng);
+ const mn=isDist?data.district_min:data.min_pyeong, mx=isDist?data.district_max:data.max_pyeong;
+ const sig=(isDist?"d:":"c:")+src.map(p=>`${p.lat},${p.lng},${p.median_pyeong}`).join("|");
+ useEffect(()=>{
+  if(!ready||!ref.current||!window.naver)return;
+  const n=window.naver;
+  const center=src.length?new n.maps.LatLng(src[0].lat,src[0].lng):new n.maps.LatLng(36.6424,127.489);
+  const map=new n.maps.Map(ref.current,{center,zoom:isDist?11:12});
+  src.forEach(p=>{const color=ppColor(p.median_pyeong,mn,mx);
+   const label=isDist?`${(p.gu||"").replace("청주시 ","").replace("구","")} ${p.median_pyeong.toLocaleString()}`:p.median_pyeong.toLocaleString();
+   const mk=new n.maps.Marker({position:new n.maps.LatLng(p.lat,p.lng),map,
+    icon:{content:`<div style="transform:translate(-50%,-50%);background:${color};color:#fff;font-size:${isDist?12:11}px;font-weight:800;padding:${isDist?"5px 10px":"3px 7px"};border-radius:13px;box-shadow:0 1px 5px rgba(0,0,0,.4);white-space:nowrap;cursor:pointer">${label}</div>`,
+      anchor:new n.maps.Point(0,0)}});
+   n.maps.Event.addListener(mk,"click",()=>{ if(isDist){onGu&&onGu(p.gu);} else {onOpen&&onOpen(p);} });});
+ },[ready,sig]);
+ if(!mapCfg.enabled)return <Notice>지도를 보려면 서버 <b>.env</b> 에 <b>NAVER_MAP_CLIENT_ID</b> 설정 후 새로고침하세요.</Notice>;
+ if(err)return <Notice>네이버 지도 인증 실패 — 클라이언트 ID/도메인을 확인하세요.</Notice>;
+ return (<div>
+  <div ref={ref} style={{width:"100%",height:380,borderRadius:14,overflow:"hidden",background:"#E7EDED"}}/>
+  {ready&&!src.length&&<div style={{marginTop:8}}><Notice>표시할 거래 데이터가 없습니다.</Notice></div>}
+  {ready&&isDist&&src.length>0&&<div style={{marginTop:8,fontSize:11.5,color:MUTED}}>구 평균(대표 위치) 기준입니다. 단지별 정밀 위치는 ‘단지 단위’ 전환 시 표시되며, 서버에서 <b>python -m scripts.geocode</b> 실행이 필요합니다.</div>}
+  {ready&&!isDist&&!src.length&&<div style={{marginTop:8}}><Notice>단지 좌표가 아직 없습니다. 서버에서 <b>python -m scripts.geocode</b> 실행 후 새로고침하거나, 위 ‘구 단위’로 보세요.</Notice></div>}
+  {!ready&&!err&&<div style={{padding:10,color:MUTED,fontSize:12.5}}>지도를 불러오는 중…</div>}
+ </div>);
+}
+function HeatTab({mapCfg,onOpen,onGu}){
+ const [type,setType]=useState("apartment");
+ const [level,setLevel]=useState("district");
+ const [hm,setHm]=useState(null);
+ useEffect(()=>{let on=true;setHm(null);
+  fetch(`${API}/dashboard/heatmap?property_type=${type}`).then(r=>r.json()).then(j=>{if(on)setHm(j);}).catch(()=>{if(on)setHm(demoHeatmap(type));});
+  return ()=>{on=false;};},[type]);
+ const isDist=level==="district";
+ return (<div style={{marginTop:6}}>
+  <div style={{display:"flex",alignItems:"center",gap:8}}>
+   <select className="sel" style={{maxWidth:150}} value={type} onChange={e=>setType(e.target.value)}>
+    {Object.entries(TYPE_LABEL).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+   <div style={{marginLeft:"auto",display:"flex",gap:6}}>
+    <button className={"tog "+(isDist?"on":"")} onClick={()=>setLevel("district")}>구 단위</button>
+    <button className={"tog "+(!isDist?"on":"")} onClick={()=>setLevel("complex")}>단지 단위</button>
+   </div>
+  </div>
+  <div className="card" style={{padding:14,marginTop:10}}>
+   {!hm?<div style={{padding:30,textAlign:"center",color:MUTED}}>불러오는 중…</div>:<HeatMap data={hm} mapCfg={mapCfg} onOpen={onOpen} onGu={onGu} level={level}/>}
+   <div style={{display:"flex",alignItems:"center",gap:8,marginTop:12,fontSize:12,color:MUTED}}>
+    <span>낮음</span>
+    <div style={{flex:1,height:10,borderRadius:5,background:"linear-gradient(90deg,hsl(220,75%,48%),hsl(120,75%,48%),hsl(0,75%,48%))"}}/>
+    <span>높음 (만원/평)</span>
+   </div>
+   {hm&&(isDist?(hm.district_min!=null&&<div className="num" style={{fontSize:11.5,color:MUTED,marginTop:4}}>{hm.district_min.toLocaleString()} ~ {hm.district_max.toLocaleString()} 만원/평 · 구 평균 · 핀 클릭 시 구 시세</div>)
+    :(hm.min_pyeong!=null&&<div className="num" style={{fontSize:11.5,color:MUTED,marginTop:4}}>{hm.min_pyeong.toLocaleString()} ~ {hm.max_pyeong.toLocaleString()} 만원/평 · {hm.total||0}개 단지 · 핀 클릭 시 단지 상세</div>))}
+  </div>
+ </div>);
+}
+
+/* ---------------- 단지 상세 (M3) ---------------- */
+function DetailLine({months,values}){
+ const W=520,H=180,L=46,R=10,T=10,B=22;
+ const all=values.filter(v=>v!=null);
+ if(all.length<2)return <div style={{color:MUTED,fontSize:13,padding:14}}>추이를 그릴 데이터가 부족합니다(2개월 이상 거래 필요).</div>;
+ const min=Math.min(...all),max=Math.max(...all),span=(max-min)||1;
+ const X=i=>L+(W-L-R)*(months.length<=1?0.5:i/(months.length-1)),Y=v=>T+(H-T-B)*(1-(v-min)/span);
+ const pts=values.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+ return (<svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:180}}>
+  {[min,min+span/2,max].map((t,i)=>(<g key={i}><line x1={L} x2={W-R} y1={Y(t)} y2={Y(t)} stroke="#EEF1F1"/>
+    <text x="0" y={Y(t)+3} fontSize="10" fill={MUTED}>{(t/10000).toFixed(2)}억</text></g>))}
+  {months.map((m,i)=>(<text key={i} x={X(i)} y={H-6} fontSize="10" fill={MUTED} textAnchor="middle">{m}</text>))}
+  <polyline fill="none" stroke={TEAL} strokeWidth="2.4" points={pts.map(p=>p.join(",")).join(" ")}/>
+  {pts.map((p,i)=><circle key={i} cx={p[0]} cy={p[1]} r="3" fill={TEAL}/>)}
+ </svg>);
+}
+const GU_COLORS={"상당구":"#3B6FE0","서원구":"#F08A24","흥덕구":"#18A957","청원구":"#9B59B6"};
+const guColor=name=>GU_COLORS[(name||"").replace("청주시 ","")]||TEAL;
+function MultiLine({months,series}){
+ const W=520,H=200,L=46,R=10,T=10,B=22;
+ const all=series.flatMap(s=>(s.values||[]).filter(v=>v!=null));
+ if(all.length<2)return <div style={{color:MUTED,fontSize:13,padding:14}}>추이를 그릴 데이터가 부족합니다.</div>;
+ const min=Math.min(...all),max=Math.max(...all),span=(max-min)||1;
+ const n=months.length;
+ const X=i=>L+(W-L-R)*(n<=1?0.5:i/(n-1)),Y=v=>T+(H-T-B)*(1-(v-min)/span);
+ return (<div>
+  <svg viewBox={`0 0 ${W} ${H}`} style={{width:"100%",height:200}}>
+   {[min,min+span/2,max].map((t,i)=>(<g key={i}><line x1={L} x2={W-R} y1={Y(t)} y2={Y(t)} stroke="#EEF1F1"/>
+     <text x="0" y={Y(t)+3} fontSize="10" fill={MUTED}>{(t/10000).toFixed(2)}억</text></g>))}
+   {months.map((m,i)=>((n<=6||i%2===0)?<text key={i} x={X(i)} y={H-6} fontSize="9.5" fill={MUTED} textAnchor="middle">{m.slice(2)}</text>:null))}
+   {series.map((s,si)=>{const col=guColor(s.name);
+    const segs=[];let cur=[];
+    (s.values||[]).forEach((v,i)=>{if(v==null){if(cur.length>1)segs.push(cur);cur=[];}else cur.push([X(i),Y(v)]);});
+    if(cur.length>1)segs.push(cur);
+    return <g key={si}>
+     {segs.map((seg,k)=><polyline key={k} fill="none" stroke={col} strokeWidth="2.4" points={seg.map(p=>p.join(",")).join(" ")}/>)}
+     {(s.values||[]).map((v,i)=>v==null?null:<circle key={i} cx={X(i)} cy={Y(v)} r="2.6" fill={col}/>)}
+    </g>;})}
+  </svg>
+  <div style={{display:"flex",flexWrap:"wrap",gap:"6px 14px",marginTop:6}}>
+   {series.map((s,i)=>(<span key={i} style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:12,fontWeight:600}}>
+    <span style={{width:11,height:11,borderRadius:3,background:guColor(s.name)}}/>{(s.name||"").replace("청주시 ","")}</span>))}
+  </div>
+ </div>);
+}
+function demoDetail(sel){
+ const rows=DEMO_TX.filter(t=>t.complex_name===sel.name&&t.lawd_cd===sel.lawd_cd);
+ const trades=rows.filter(t=>t.deal_type==="trade"&&t.deal_amount);
+ const mon={}; trades.forEach(t=>{const k=(t.contract_date||"").slice(0,7);(mon[k]=mon[k]||[]).push(t.deal_amount);});
+ const ts=Object.keys(mon).sort().map(k=>({month:k,avg:Math.round(mon[k].reduce((a,b)=>a+b,0)/mon[k].length),count:mon[k].length}));
+ const peak=trades.length?Math.max(...trades.map(t=>t.deal_amount)):null;
+ const latestTx=trades.slice().sort((a,b)=>(b.contract_date||"").localeCompare(a.contract_date||""))[0];
+ const latest=latestTx?latestTx.deal_amount:null;
+ const am={}; trades.forEach(t=>{const a=Math.round(t.exclusive_area*10)/10;(am[a]=am[a]||[]).push(t);});
+ const by_area=Object.keys(am).map(a=>{const rs=am[a];const pys=rs.map(r=>Math.round(r.deal_amount/(r.exclusive_area/PY))).sort((x,y)=>x-y);
+  const last=rs.slice().sort((x,y)=>(y.contract_date||"").localeCompare(x.contract_date||""))[0];
+  return {area:+a,median_pyeong:pys[Math.floor(pys.length/2)],count:rs.length,latest_amount:last.deal_amount};}).sort((x,y)=>x.area-y.area);
+ const recent=rows.slice().sort((a,b)=>(b.contract_date||"").localeCompare(a.contract_date||"")).slice(0,12)
+  .map(r=>({deal_type:r.deal_type,exclusive_area:r.exclusive_area,floor:r.floor,contract_date:r.contract_date,deal_amount:r.deal_amount,deposit:r.deposit,monthly_rent:r.monthly_rent,is_sample:true}));
+ const amts=trades.map(t=>t.deal_amount).sort((a,b)=>a-b);
+ const pmed=amts.length?amts[Math.floor(amts.length/2)]:null;
+ const jd=rows.filter(r=>r.deal_type==="jeonse"&&r.deposit).map(r=>r.deposit).sort((a,b)=>a-b);
+ const jrate=(jd.length&&pmed)?Math.round(jd[Math.floor(jd.length/2)]/pmed*1000)/10:null;
+ const trough=trades.length?Math.min(...trades.map(t=>t.deal_amount)):null;
+ const bandsDef=[["저층 (1~5층)",1,5],["중층 (6~15층)",6,15],["고층 (16층~)",16,9e9]];
+ const fb=bandsDef.map(([lab,lo,hi])=>{const ps=trades.filter(t=>t.floor&&t.floor>=lo&&t.floor<=hi&&t.exclusive_area).map(t=>t.deal_amount/(t.exclusive_area/PY));
+  return ps.length?{label:lab,avg_pyeong:Math.round(ps.reduce((a,b)=>a+b,0)/ps.length),count:ps.length}:null;}).filter(Boolean);
+ const areas=Object.keys(am).map(a=>{const rs=am[a];
+  const tr2=rs.filter(r=>r.deal_type==="trade"&&r.deal_amount);
+  const aa=tr2.map(r=>r.deal_amount).sort((x,y)=>x-y);
+  const med2=aa.length?aa[Math.floor((aa.length-1)/2)]:null;
+  const pk=aa.length?aa[aa.length-1]:null, tg=aa.length?aa[0]:null;
+  const lat2=tr2.length?tr2.slice().sort((x,y)=>(y.contract_date||"").localeCompare(x.contract_date||""))[0].deal_amount:null;
+  const jd2=rs.filter(r=>r.deal_type==="jeonse"&&r.deposit).map(r=>r.deposit).sort((x,y)=>x-y);
+  const jr2=(jd2.length&&med2)?Math.round(jd2[Math.floor(jd2.length/2)]/med2*1000)/10:null;
+  const pys2=tr2.map(r=>Math.round(r.deal_amount/(r.exclusive_area/PY))).sort((x,y)=>x-y);
+  const ppm2=pys2.length?pys2[Math.floor(pys2.length/2)]:null;
+  const mm={}; tr2.forEach(t=>{const k=(t.contract_date||"").slice(0,7);(mm[k]=mm[k]||[]).push(t.deal_amount);});
+  const ts2=Object.keys(mm).sort().map(k=>({month:k,avg:Math.round(mm[k].reduce((p,q)=>p+q,0)/mm[k].length),count:mm[k].length}));
+  const rec2=rs.slice().sort((x,y)=>(y.contract_date||"").localeCompare(x.contract_date||"")).slice(0,8)
+   .map(r=>({deal_type:r.deal_type,exclusive_area:r.exclusive_area,floor:r.floor,contract_date:r.contract_date,deal_amount:r.deal_amount,deposit:r.deposit,monthly_rent:r.monthly_rent,is_sample:true}));
+  return {area:+a,label:(+a)+"㎡",trade_count:tr2.length,latest_amount:lat2,price_median:med2,price_min:tg,price_max:pk,
+   from_peak_pct:(pk&&lat2)?Math.round((lat2-pk)/pk*1000)/10:null,
+   from_trough_pct:(tg&&lat2)?Math.round((lat2-tg)/tg*1000)/10:null,
+   jeonse_ratio:jr2,ppm_median:ppm2,timeseries:ts2,recent:rec2};
+ }).sort((x,y)=>(y.trade_count-x.trade_count)||(x.area-y.area));
+ return {found:rows.length>0,name:sel.name,gu:GU_FULL(sel.lawd_cd),dong:rows[0]?rows[0].dong:null,property_type:sel.property_type,
+  build_year:null,lat:null,lng:null,latest_amount:latest,peak_amount:peak,
+  from_peak_pct:(peak&&latest)?Math.round((latest-peak)/peak*1000)/10:null,
+  trough_amount:trough,from_trough_pct:(trough&&latest)?Math.round((latest-trough)/trough*1000)/10:null,
+  price_min:amts[0]??null,price_max:amts[amts.length-1]??null,price_median:pmed,jeonse_ratio:jrate,floor_bands:fb,
+  trade_count:trades.length,timeseries:ts,volume:ts.map(t=>({month:t.month,count:t.count})),by_area,areas,recent,contains_sample_data:true};
+}
+function BackBtn({onBack}){
+ return <button onClick={onBack} aria-label="뒤로" style={{position:"fixed",zIndex:60,
+   left:"max(16px, calc(50% - 504px))",bottom:76,
+   display:"inline-flex",alignItems:"center",gap:5,
+   background:"rgba(255,255,255,.95)",WebkitBackdropFilter:"blur(8px)",backdropFilter:"blur(8px)",
+   border:"1px solid rgba(99,120,128,.20)",borderRadius:24,boxShadow:"0 6px 20px rgba(30,64,90,.22)",
+   color:INK,fontWeight:800,fontSize:14,padding:"10px 16px 10px 12px",cursor:"pointer"}}>
+   <span style={{fontSize:19,lineHeight:1,marginTop:-1}}>‹</span>뒤로</button>;
+}
+function AreaSection({a,unit,onLoan}){
+ const months=(a.timeseries||[]).map(t=>t.month.slice(5)), vals=(a.timeseries||[]).map(t=>t.avg);
+ return (<Collapsible icon="price" defaultOpen={true}
+   title={<span>{a.label}{unit==="pyeong"?` · ${fmtArea(a.area,unit)}`:""}</span>}
+   right={<span className="num" style={{fontSize:12,color:MUTED}}>{a.trade_count}건</span>}>
+  <div style={{padding:"6px 14px 12px"}}>
+   <div style={{display:"flex",alignItems:"flex-end",gap:10,flexWrap:"wrap"}}>
+    <div style={{minWidth:0}}><div style={{fontSize:12,color:MUTED}}>최근 매매가</div>
+     <div className="num" style={{fontSize:24,fontWeight:800,lineHeight:1.1,marginTop:2}}>{eok(a.latest_amount)}</div></div>
+    <div style={{marginLeft:"auto",textAlign:"right",flex:"none"}}>
+     <div style={{fontWeight:800}}><Delta v={a.from_peak_pct}/></div>
+     <div className="num" style={{fontSize:11,color:MUTED,marginTop:1}}>전고점 {eok(a.price_max)} 대비</div></div>
+   </div>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"11px 8px",marginTop:13}}>
+    <DMetric label="중앙값" val={a.price_median!=null?eok(a.price_median):"—"}/>
+    <DMetric label="전저점 대비" val={<Delta v={a.from_trough_pct}/>} sub={a.price_min!=null?`저점 ${eok(a.price_min)}`:null}/>
+    <DMetric label="전세가율(갭)" val={a.jeonse_ratio!=null?`${a.jeonse_ratio}%`:"—"}/>
+    <DMetric label="평단가" val={a.ppm_median!=null?a.ppm_median.toLocaleString("ko-KR"):"—"} sub="만원/평"/>
+    <DMetric label="매매 거래" val={`${a.trade_count}건`}/>
+   </div>
+   {months.length>0&&<div style={{marginTop:14}}><div style={{fontSize:12,color:MUTED,fontWeight:700,marginBottom:4}}>매매 시세 추이</div><DetailLine months={months} values={vals}/></div>}
+   {(a.recent||[]).length>0&&<div style={{marginTop:14}}>
+    <div style={{fontSize:12,color:MUTED,fontWeight:700,marginBottom:2}}>최근 실거래</div>
+    {a.recent.map((r,i)=>{const isTrade=r.deal_type==="trade";
+     const amt=isTrade?won(r.deal_amount):r.deal_type==="jeonse"?`보증 ${won(r.deposit)}`:`${won(r.deposit)}/월${r.monthly_rent}만`;
+     const dc=isTrade?INK:r.deal_type==="jeonse"?TEAL:"#9A6B00";
+     return <div key={i} className="listrow">
+      <span style={{color:dc,fontWeight:700,fontSize:12.5,minWidth:34}}>{DEAL_LABEL[r.deal_type]}</span>
+      <span style={{color:MUTED,fontSize:12.5}}>{r.floor??"—"}층 {r.is_sample&&<span className="pill ex">모의</span>}</span>
+      <span style={{marginLeft:"auto",textAlign:"right"}}><span className="num" style={{fontWeight:700}}>{amt}</span>
+       <span className="num" style={{color:MUTED,fontSize:11.5}}> · {r.contract_date||"—"}</span></span>
+     </div>;})}
+   </div>}
+   <button onClick={onLoan} style={{marginTop:14,width:"100%",border:"1px solid "+TEAL,background:"rgba(15,118,110,.08)",color:TEAL,fontWeight:700,fontSize:13.5,padding:"10px",borderRadius:10,cursor:"pointer"}}>이 면적으로 대출 계산 →</button>
+  </div>
+ </Collapsible>);
+}
+function Detail({sel,mapCfg,onBack,isFav,onToggleFav}){
+ const unit=useUnit();
+ const [d,setD]=useState(null);
+ const [loanArea,setLoanArea]=useState(null);
+ useEffect(()=>{let on=true;setD(null);
+  const q=`name=${encodeURIComponent(sel.name)}&lawd_cd=${sel.lawd_cd}`+(sel.property_type?`&property_type=${sel.property_type}`:"");
+  fetch(`${API}/complex/detail?${q}`).then(r=>r.json()).then(j=>{if(on)setD(j);}).catch(()=>{if(on)setD(demoDetail(sel));});
+  return ()=>{on=false;};},[sel.name,sel.lawd_cd,sel.property_type]);
+ if(!d)return <div style={{padding:50,textAlign:"center",color:MUTED}}>불러오는 중…</div>;
+ if(!d.found)return <div style={{marginTop:6}}><BackBtn onBack={onBack}/><Empty>이 단지의 거래 데이터를 찾지 못했습니다.</Empty></div>;
+ const mapItem=[{rank:1,complex_name:d.name,lat:d.lat,lng:d.lng,deal_amount:d.latest_amount}];
+ const areas=d.areas||[];
+ const goLoan=a=>{setLoanArea(a);setTimeout(()=>{const el=document.getElementById("detail-loan");if(el)el.scrollIntoView({behavior:"smooth"});},60);};
+ const loanInit=loanArea?(loanArea.latest_amount||loanArea.price_median):(areas[0]?(areas[0].latest_amount||areas[0].price_median):null);
+ return (<div style={{marginTop:6}}>
+  <BackBtn onBack={onBack}/>
+  <div style={{margin:"8px 2px 0",display:"flex",alignItems:"flex-start",gap:8}}>
+   <div style={{minWidth:0}}>
+    <div style={{fontSize:20,fontWeight:800,overflowWrap:"anywhere",lineHeight:1.25}}>{d.name} {d.contains_sample_data&&<span className="pill ex">모의</span>}</div>
+    <div style={{fontSize:13,color:MUTED,marginTop:3}}>{guOf(d.gu)} · {d.dong||"—"} · {TYPE_LABEL[d.property_type]||"—"}{d.build_year?` · ${d.build_year}년`:""}</div>
+   </div>
+   {onToggleFav&&<button onClick={()=>onToggleFav({complex_name:d.name,lawd_cd:sel.lawd_cd,property_type:d.property_type,gu:d.gu,dong:d.dong})}
+     style={{marginLeft:"auto",border:"none",background:"none",cursor:"pointer",padding:4,flex:"none"}} title="관심 등록">
+    <Icon name="star" active={isFav&&isFav(favId({complex_name:d.name,lawd_cd:sel.lawd_cd,property_type:d.property_type}))} size={26}/>
+   </button>}
+  </div>
+  <div className="card" style={{padding:16,marginTop:12}}>
+   <div style={{display:"flex",alignItems:"flex-end",gap:10,flexWrap:"wrap"}}>
+    <div style={{minWidth:0}}>
+     <div style={{fontSize:12.5,color:MUTED}}>단지 전체 최근 매매가</div>
+     <div className="num" style={{fontSize:26,fontWeight:800,lineHeight:1.1,marginTop:3}}>{eok(d.latest_amount)}</div>
+    </div>
+    <div style={{marginLeft:"auto",textAlign:"right",flex:"none"}}>
+     <div style={{fontSize:17,fontWeight:800}}><Delta v={d.from_peak_pct}/></div>
+     <div className="num" style={{fontSize:11,color:MUTED,marginTop:2}}>전고점 {eok(d.peak_amount)} 대비</div>
+    </div>
+   </div>
+   <div style={{height:1,background:"rgba(99,120,128,.12)",margin:"13px 0 11px"}}/>
+   <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"11px 10px"}}>
+    <DMetric label="매매 거래" val={`${d.trade_count}건`}/>
+    <DMetric label="전세가율(갭)" val={d.jeonse_ratio!=null?`${d.jeonse_ratio}%`:"—"}/>
+    <DMetric label="면적 타입" val={`${areas.length}개`}/>
+   </div>
+  </div>
+  <div style={{fontSize:13.5,fontWeight:800,margin:"18px 2px 0",display:"flex",alignItems:"center",gap:6}}><Icon name="search" active size={17}/>면적별 상세 <span style={{fontWeight:500,color:MUTED,fontSize:12}}>(아파트 × 면적)</span></div>
+  {areas.length?areas.map((a,i)=><AreaSection key={i} a={a} unit={unit} onLoan={()=>goLoan(a)}/>)
+   :<div className="card" style={{padding:14,marginTop:8}}><Empty>면적 정보가 있는 거래가 없습니다.</Empty></div>}
+  <Collapsible icon="map" defaultOpen={true} title="위치">
+   <div style={{padding:14}}><RankMap items={mapItem} mapCfg={mapCfg}/></div>
+  </Collapsible>
+  {d.poi&&<Collapsible icon="search" defaultOpen={true} title="인근 인프라">
+   <div style={{padding:"4px 14px"}}>
+    {Object.entries(d.poi).map(([label,items])=>(<div key={label} className="listrow" style={{alignItems:"flex-start"}}>
+     <span style={{fontWeight:700,minWidth:48,flex:"none"}}>{label}</span>
+     <div style={{minWidth:0}}>
+      {items.length?items.map((it,i)=>(<div key={i} style={{fontSize:13.5,marginBottom:1}}>{it.name} <span style={{color:MUTED,fontSize:12}}>{distM(it.distance)}</span></div>))
+       :<span style={{color:MUTED,fontSize:12.5}}>반경 내 없음</span>}
+     </div>
+    </div>))}
+    {d.poi&&d.poi["중개업소"]&&<div style={{fontSize:11,color:MUTED,padding:"6px 2px 8px"}}>※ 중개업소는 단지 인근 참고 정보이며, 위 실거래를 중개한 업소가 아닙니다.</div>}
+   </div>
+  </Collapsible>}
+  <div id="detail-loan"/>
+  <Collapsible key={loanArea?("la"+loanArea.area):"none"} icon="loan" defaultOpen={!!loanArea} title={<React.Fragment>대출 계산 <span style={{fontWeight:500,color:MUTED,fontSize:12}}>· 참고용</span></React.Fragment>}>
+   <div style={{padding:"6px 14px 10px"}}>
+    {areas.length>0&&<React.Fragment>
+     <div style={{fontSize:12,color:MUTED,marginBottom:7}}>면적을 고르면 그 면적 최근 매매가로 자동 입력됩니다.</div>
+     <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:6}}>
+      {areas.map((a,i)=>{const on=(loanArea?loanArea.area:areas[0].area)===a.area;
+        return <button key={i} className={"tog "+(on?"on":"")} onClick={()=>setLoanArea(a)}>{a.label} · {eok(a.latest_amount||a.price_median)}</button>;})}
+     </div>
+    </React.Fragment>}
+    <Loan key={loanArea?loanArea.area:(areas[0]?areas[0].area:"none")} initialPrice={loanInit}/>
+   </div>
+  </Collapsible>
+  <div style={{height:16}}/>
+ </div>);
+}
+
+/* ---------------- 랭킹: 셀렉트박스 ---------------- */
+function Rank({d,onType,mapCfg,onOpen}){
+ const rk=d.ranking||{};
+ const [metric,setMetric]=useState("amount");
+ const [pt,setPt]=useState(rk.property_type||"apartment");
+ const [page,setPage]=useState(1);
+ const PER=10;
+ const pick=e=>{const t=e.target.value;setPt(t);setPage(1);onType(t,"all");};
+ const changeMetric=e=>{setMetric(e.target.value);setPage(1);};
+ const needType=metric!=="active";
+ const byBand=(metric==="amount"||metric==="ppm");
+ const METRICS=[["amount","매매가 순"],["ppm","평단가(만원/평) 순"],["mover","등락폭 순"],["high","신고가"],["low","신저가"],["active","거래 활발 구"]];
+ const BANDS3=[["small","소형 (~60㎡)"],["medium","중형 (60~85㎡)"],["large","대형 (85㎡~)"]];
+ const bandOf=a=>a==null?null:(a<60?"small":a<85?"medium":"large");
+ const LISTS={amount:rk.top_trades,ppm:rk.top_by_ppm,mover:rk.top_movers,high:rk.newly_high,low:rk.newly_low,active:rk.active_regions};
+ const full=LISTS[metric]||[];
+ const paged=full.slice((page-1)*PER,page*PER);
+ const mapItems=metric==="amount"?(rk.top_trades||[]):metric==="ppm"?(rk.top_by_ppm||[]):[];
+ return (<div style={{marginTop:6}}>
+  <div style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
+   <select className="sel" style={{flex:"2 1 150px"}} value={metric} onChange={changeMetric}>
+    {METRICS.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+   {needType&&<select className="sel" style={{flex:"1 1 110px"}} value={pt} onChange={pick}>
+    {Object.entries(TYPE_LABEL).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>}
+  </div>
+  <div style={{fontSize:12,color:MUTED,margin:"8px 2px 0"}}>{metric==="active"?"전 유형 합산":byBand?"대표 평형별 · 같은 단지·면적은 묶고 대표값(중앙값)":"실거래 신고 기준"} · 총 {full.length}건</div>
+  {/* 지도: 매매가·평단가 순위에서 단지 위치 (맨 위) */}
+  <Collapsible icon="map" defaultOpen={true} title="지도에서 보기">
+   <div style={{padding:14}}>
+   {(metric==="amount"||metric==="ppm")
+    ? <RankMap items={mapItems} mapCfg={mapCfg}/>
+    : <Notice>지도는 ‘매매가 순/평단가 순’에서 단지 위치로 표시됩니다. 위 기준을 선택해 보세요.</Notice>}
+   </div>
+  </Collapsible>
+  {byBand
+   ? BANDS3.map(([k,label])=>{const groups=rankGroups(full.filter(r=>bandOf(r.exclusive_area)===k),metric);
+      return (<Collapsible key={k} icon="rank" defaultOpen={true} title={label}
+        right={<span className="num" style={{fontSize:12,color:MUTED}}>{groups.length}</span>}>
+       <div style={{padding:"4px 14px"}}>
+        {groups.length?<RankGroups rows={groups.slice(0,30)} unit={metric} onOpen={onOpen}/>:<Empty>해당 평형 거래가 없습니다.</Empty>}
+       </div>
+      </Collapsible>);})
+   : <div className="card" style={{padding:14,marginTop:8}}>
+      {metric==="mover"&&<RankMovers rows={paged}/>}
+      {metric==="high"&&<RankHigh rows={paged}/>}
+      {metric==="low"&&<RankLow rows={paged}/>}
+      {metric==="active"&&<RankActive rows={paged}/>}
+      <Pager page={page} setPage={setPage} total={full.length} per={PER}/>
+     </div>}
+ </div>);
+}
+function RankTrades({rows,unit,onOpen}){
+ const au=useUnit();
+ if(!rows.length)return <Empty>해당 유형의 매매 데이터가 없습니다.</Empty>;
+ return rows.map(r=>{const clickable=onOpen&&r.complex_name;
+  return (<div key={r.rank} className="listrow" onClick={clickable?()=>onOpen(r):undefined} style={clickable?{cursor:"pointer"}:undefined}>
+  <span className={"rankno "+(r.rank<=3?"top":"")}>{r.rank}</span>
+  <div style={{minWidth:0}}>
+   <div style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis"}}>{r.complex_name||"— (단독)"} {r.is_sample&&<ExBadge/>}</div>
+   <div style={{fontSize:12,color:MUTED}}>{r.dong||"—"} · {guOf(r.gu)} · {fmtArea(r.exclusive_area,au)}{r.floor?` · ${r.floor}층`:""}</div>
+  </div>
+  <div style={{marginLeft:"auto",textAlign:"right",flex:"none"}}>
+   <div className="num" style={{fontWeight:800}}>{unit==="ppm"?pyeong(r.pyeong_unit):eok(r.deal_amount)}</div>
+   <div className="num" style={{fontSize:11.5,color:MUTED}}>{unit==="ppm"?won(r.deal_amount):pyeong(r.pyeong_unit)}{clickable?" ›":""}</div>
+  </div>
+ </div>);});
+}
+/* 랭킹: 같은 단지·같은 면적 묶기 → 대표값(중앙값) + 탭하면 개별거래 펼침 */
+function rankGroups(rows,unit){
+ const groups={},singles=[];
+ (rows||[]).forEach(r=>{
+  if(!r.complex_name){singles.push(r);return;}
+  const k=r.complex_name+"|"+(r.exclusive_area!=null?Math.round(r.exclusive_area):"?");
+  (groups[k]=groups[k]||{key:k,complex_name:r.complex_name,gu:r.gu,dong:r.dong,exclusive_area:r.exclusive_area,is_sample:r.is_sample,items:[]}).items.push(r);
+ });
+ const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[Math.floor((s.length-1)/2)]:null;};
+ const arr=Object.values(groups).map(g=>{
+  g.items.sort((a,b)=>(b.deal_amount||0)-(a.deal_amount||0));
+  g.count=g.items.length;
+  g.rep_price=med(g.items.map(x=>x.deal_amount||0));
+  const pp=g.items.map(x=>x.pyeong_unit).filter(v=>v!=null);
+  g.rep_ppm=pp.length?med(pp):null;
+  return g;
+ });
+ singles.forEach((s,i)=>arr.push({key:"single|"+(s.rank||i),complex_name:s.complex_name,gu:s.gu,dong:s.dong,exclusive_area:s.exclusive_area,is_sample:s.is_sample,items:[s],count:1,rep_price:s.deal_amount,rep_ppm:s.pyeong_unit,single:true}));
+ const kv=g=>unit==="ppm"?(g.rep_ppm||0):(g.rep_price||0);
+ arr.sort((a,b)=>kv(b)-kv(a));
+ arr.forEach((g,i)=>g.rank=i+1);
+ return arr;
+}
+function RankGroups({rows,unit,onOpen}){
+ const au=useUnit();
+ const [open,setOpen]=useState({});
+ if(!rows.length)return <Empty>해당 유형의 매매 데이터가 없습니다.</Empty>;
+ const toggle=k=>setOpen(o=>({...o,[k]:!o[k]}));
+ return rows.map(g=>{
+  const isOpen=!!open[g.key];
+  const rep=unit==="ppm"?pyeong(g.rep_ppm):eok(g.rep_price);
+  const sub=unit==="ppm"?won(g.rep_price):(g.rep_ppm!=null?pyeong(g.rep_ppm):null);
+  return (<div key={g.key} style={{borderBottom:"1px solid rgba(99,120,128,.10)"}}>
+   <div className="listrow" style={{borderBottom:"none",cursor:"pointer"}}
+     onClick={()=>g.count>1?toggle(g.key):(onOpen&&g.complex_name&&onOpen(g.items[0]))}>
+    <span className={"rankno "+(g.rank<=3?"top":"")}>{g.rank}</span>
+    <div style={{minWidth:0}}>
+     <div style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis"}}>{g.complex_name||"— (단독)"} {g.is_sample&&<ExBadge/>}
+      {g.count>1&&<span className="pill" style={{background:"rgba(15,118,110,.12)",color:TEAL,marginLeft:4}}>{g.count}건</span>}</div>
+     <div style={{fontSize:12,color:MUTED}}>{g.dong||"—"} · {guOf(g.gu)} · {fmtArea(g.exclusive_area,au)}</div>
+    </div>
+    <div style={{marginLeft:"auto",textAlign:"right",flex:"none"}}>
+     <div className="num" style={{fontWeight:800}}>{rep}</div>
+     <div className="num" style={{fontSize:11.5,color:MUTED}}>{g.count>1?(isOpen?"접기 ▴":"펼치기 ▾"):(sub||"")}</div>
+    </div>
+   </div>
+   {isOpen&&g.count>1&&<div style={{padding:"0 0 8px 40px"}}>
+    {g.items.map((t,i)=>(<div key={i} onClick={()=>onOpen&&t.complex_name&&onOpen(t)}
+      style={{display:"flex",alignItems:"baseline",gap:10,padding:"3px 14px 3px 0",cursor:onOpen?"pointer":"default",fontSize:12.5}}>
+     <span className="num" style={{color:MUTED,minWidth:52}}>{t.contract_date?t.contract_date.slice(2).replace(/-/g,"."):"—"}</span>
+     <span className="num" style={{color:MUTED}}>{t.floor?`${t.floor}층`:"—"}</span>
+     <span className="num" style={{marginLeft:"auto",fontWeight:700}}>{unit==="ppm"?pyeong(t.pyeong_unit):eok(t.deal_amount)}</span>
+    </div>))}
+   </div>}
+  </div>);
+ });
+}
+function RankMovers({rows}){
+ if(!rows.length)return <Empty>2개월 이상 거래된 단지가 적어 등락 표본이 부족합니다.</Empty>;
+ return rows.map(r=>(<div key={r.rank} className="listrow">
+  <span className={"rankno "+(r.rank<=3?"top":"")}>{r.rank}</span>
+  <div style={{minWidth:0}}><div style={{fontWeight:600}}>{r.complex_name}</div>
+   <div style={{fontSize:12,color:MUTED}}>{guOf(r.gu)} · {won(r.prev_amount)}→{won(r.latest_amount)}</div></div>
+  <span style={{marginLeft:"auto"}}><ChangeChip pct={r.change_pct} dir={r.direction}/></span>
+ </div>));
+}
+function RankHigh({rows}){
+ if(!rows.length)return <Empty>신고가 판정에 필요한 표본(2개월 이상)이 부족합니다.</Empty>;
+ return rows.map((r,i)=>(<div key={i} className="listrow">
+  <span className="rankno top">↑</span>
+  <div style={{minWidth:0}}><div style={{fontWeight:600}}>{r.complex_name}</div>
+   <div style={{fontSize:12,color:MUTED}}>{guOf(r.gu)} · {r.area_label} · 직전최고 {eok(r.prev_high)}</div></div>
+  <div style={{marginLeft:"auto",textAlign:"right"}}><div className="num" style={{fontWeight:800}}>{eok(r.latest_amount)}</div>
+   <div className="num" style={{fontSize:12,color:UP,fontWeight:700}}>+{r.change_pct}%</div></div>
+ </div>));
+}
+function RankLow({rows}){
+ if(!rows.length)return <Empty>신저가 판정에 필요한 표본(2개월 이상)이 부족합니다.</Empty>;
+ return rows.map((r,i)=>(<div key={i} className="listrow">
+  <span className="rankno" style={{background:DOWN,color:"#fff"}}>↓</span>
+  <div style={{minWidth:0}}><div style={{fontWeight:600}}>{r.complex_name}</div>
+   <div style={{fontSize:12,color:MUTED}}>{guOf(r.gu)} · {r.area_label} · 직전최저 {eok(r.prev_low)}</div></div>
+  <div style={{marginLeft:"auto",textAlign:"right"}}><div className="num" style={{fontWeight:800}}>{eok(r.latest_amount)}</div>
+   <div className="num" style={{fontSize:12,color:DOWN,fontWeight:700}}>{r.change_pct}%</div></div>
+ </div>));
+}
+function RankActive({rows}){
+ return rows.map(r=>(<div key={r.code} className="listrow">
+  <span className={"rankno "+(r.rank<=3?"top":"")}>{r.rank}</span>
+  <span style={{fontWeight:600}}>{guOf(r.name)}</span>
+  <span style={{marginLeft:"auto",color:MUTED}} className="num">최근 {r.recent_count}건 · 누적 {r.total_count}건</span>
+ </div>));
+}
+
+/* ---------------- 시세(검색) ---------------- */
+/* 가격 분포 히스토그램 (현재 필터된 거래 기준) */
+function priceBins(rows,deal){
+ const eff=deal==="전체"?"trade":deal;
+ const basis=eff==="jeonse"?"deposit":eff==="wolse"?"monthly_rent":"deal_amount";
+ const vals=rows.map(r=>r[basis]).filter(v=>v&&v>0).sort((a,b)=>a-b);
+ if(vals.length<8) return null;
+ const lo=vals[0],hi=vals[vals.length-1];
+ const cands=eff==="wolse"?[10,20,50,100,200]:[2500,5000,10000,20000,50000,100000];
+ let w=cands[cands.length-1];
+ for(const c of cands){if((hi-lo)/c<=12){w=c;break;}}
+ const start=Math.floor(lo/w)*w,bins=[];
+ for(let e=start;e<=hi;e+=w){const n=e+w;
+  bins.push({lo:e,hi:n,count:vals.filter(v=>v>=e&&(v<n||(n>hi&&v===hi))).length});}
+ const pct=p=>{const k=(vals.length-1)*p,f=Math.floor(k);
+  return f>=vals.length-1?vals[vals.length-1]:Math.round(vals[f]*(1-(k-f))+vals[f+1]*(k-f));};
+ return {bins,median:pct(.5),p25:pct(.25),p75:pct(.75),count:vals.length,width:w,lo,hi,eff};
+}
+function Histogram({rows,deal,bare}){
+ const d=priceBins(rows,deal);
+ const isWolse=(deal==="wolse");
+ const basisLabel=deal==="jeonse"?"전세 보증금":deal==="wolse"?"월세":"매매가";
+ const fmt=v=>isWolse?`${v}만`:eok(v);
+ const wrap=inner=>bare?<div style={{padding:"6px 0 2px"}}>{inner}</div>:<div className="card" style={{padding:"12px 14px",marginTop:12}}>{inner}</div>;
+ if(!d) return wrap(<React.Fragment>
+   <div style={{fontWeight:700,marginBottom:2}}>가격 분포 <span style={{fontSize:11.5,color:MUTED,fontWeight:600}}>· {basisLabel}</span></div>
+   <div style={{fontSize:12.5,color:MUTED}}>표본 부족(8건 이상일 때 표시).</div></React.Fragment>);
+ const max=Math.max(...d.bins.map(b=>b.count))||1;
+ const inMed=b=>d.median>=b.lo&&d.median<b.hi;
+ return wrap(<React.Fragment>
+  <div style={{display:"flex",alignItems:"baseline",gap:8,flexWrap:"wrap"}}>
+   <div style={{fontWeight:700}}>가격 분포</div>
+   <span style={{fontSize:11.5,color:MUTED,fontWeight:600}}>{basisLabel} · {d.count}건</span>
+   <span className="num" style={{marginLeft:"auto",fontSize:12,color:MUTED}}>중앙값 <b style={{color:INK}}>{fmt(d.median)}</b></span>
+  </div>
+  <div style={{display:"flex",alignItems:"flex-end",gap:3,height:84,marginTop:10}}>
+   {d.bins.map((b,i)=>(<div key={i} title={`${fmt(b.lo)}~${fmt(b.hi)} · ${b.count}건`}
+     style={{flex:1,display:"flex",flexDirection:"column",justifyContent:"flex-end",alignItems:"center",minWidth:0}}>
+    <div style={{fontSize:9.5,color:MUTED,marginBottom:2}}>{b.count||""}</div>
+    <div style={{width:"100%",borderRadius:"4px 4px 0 0",background:inMed(b)?TEAL:"rgba(15,118,110,.32)",height:Math.max(3,Math.round(b.count/max*64))}}/>
+   </div>))}
+  </div>
+  <div className="num" style={{display:"flex",justifyContent:"space-between",fontSize:10.5,color:MUTED,marginTop:4}}>
+   <span>{fmt(d.lo)}</span><span>중앙 {fmt(d.median)}</span><span>{fmt(d.hi)}</span></div>
+  <div style={{fontSize:11.5,color:MUTED,marginTop:6}}>가운데 50%({fmt(d.p25)}~{fmt(d.p75)}). 막대=거래건수.</div>
+ </React.Fragment>);
+}
+/* 공통 접기/펼치기 카드 */
+function Collapsible({title,icon,right,defaultOpen,children}){
+ const [open,setOpen]=useState(defaultOpen!==false);
+ return (<div className="card" style={{marginTop:12,overflow:"hidden",padding:0}}>
+  <div onClick={()=>setOpen(o=>!o)} style={{display:"flex",alignItems:"center",gap:7,padding:"12px 14px",cursor:"pointer",userSelect:"none"}}>
+   {icon&&<Icon name={icon} active size={18}/>}
+   <span style={{fontWeight:800,fontSize:15}}>{title}</span>
+   {right}
+   <span style={{marginLeft:"auto",color:MUTED,fontSize:13,transition:"transform .15s",transform:open?"rotate(180deg)":"none"}}>▾</span>
+  </div>
+  {open&&<div>{children}</div>}
+ </div>);
+}
+/* 시세: 거래유형별(매매/전세/월세) 섹션 — 5개씩 페이징 */
+function BandList({rows,deal,onOpen,unit,label}){
+ const [page,setPage]=useState(1);
+ const PER=5;
+ useEffect(()=>{setPage(1);},[rows]);
+ const color=deal==="trade"?TEAL:deal==="jeonse"?"#1E5FC4":"#9A6B00";
+ const paged=rows.slice((page-1)*PER,page*PER);
+ return (<div style={{marginBottom:4}}>
+  <div style={{fontSize:12,color:MUTED,fontWeight:700,margin:"7px 14px 2px"}}>{label} <span style={{fontWeight:500}}>· {rows.length}건</span></div>
+  {rows.length?<React.Fragment>
+   <div style={{overflowX:"auto"}}><table>
+    <thead><tr><th style={{width:46}}>유형</th><th>단지 · 동</th><th className="hide-sm">전용</th><th className="hide-sm">층</th>
+     <th style={{width:62,whiteSpace:"nowrap"}}>계약일</th><th style={{textAlign:"right",whiteSpace:"nowrap"}}>금액</th>
+     <th className="hide-sm" style={{textAlign:"right"}}>평단가</th></tr></thead>
+    <tbody>{paged.map((t,i)=>{const isTrade=t.deal_type==="trade";
+     const amt=isTrade?eok(t.deal_amount):t.deal_type==="jeonse"?`보증 ${eok(t.deposit)}`:`${eok(t.deposit)}/월${t.monthly_rent}`;
+     const pp=(isTrade&&t.deal_amount&&t.exclusive_area)?Math.round(t.deal_amount/(t.exclusive_area/PY)):null;
+     const cd=t.contract_date?t.contract_date.slice(2).replace(/-/g,"."):"—";
+     const clickable=onOpen&&t.complex_name;
+     return <tr key={i} onClick={clickable?()=>onOpen(t):undefined} style={clickable?{cursor:"pointer"}:undefined}>
+      <td style={{whiteSpace:"nowrap"}}><div style={{fontWeight:700,fontSize:12.5}}>{TYPE_LABEL[t.property_type]}</div>
+       {t.is_sample&&<div className="pill ex" style={{marginTop:2,display:"inline-block"}}>모의</div>}</td>
+      <td><div style={{fontWeight:700,overflowWrap:"anywhere"}}>{t.complex_name||<span style={{color:MUTED}}>단독·다가구</span>}</div>
+       <div style={{color:MUTED,fontSize:12}}>{t.dong||"—"}</div></td>
+      <td className="hide-sm num">{fmtArea(t.exclusive_area,unit)}</td><td className="hide-sm num">{t.floor??"—"}</td>
+      <td className="num" style={{color:MUTED,fontSize:11.5,whiteSpace:"nowrap"}}>{cd}</td>
+      <td className="num" style={{textAlign:"right",fontWeight:700,color:color}}>{amt}</td>
+      <td className="hide-sm num" style={{textAlign:"right",color:pp?INK:MUTED}}>{pp?pp.toLocaleString("ko-KR"):"—"}</td>
+     </tr>;})}</tbody></table></div>
+   <div style={{padding:"4px 12px 0"}}><Pager page={page} setPage={setPage} total={rows.length} per={PER}/></div>
+  </React.Fragment>:<div style={{padding:"2px 14px 4px",fontSize:12,color:MUTED}}>해당 거래 없음</div>}
+ </div>);
+}
+function DealSection({rows,deal,onOpen,unit,defaultOpen}){
+ const BANDS3=[["small","소형 (~60㎡)"],["medium","중형 (60~85㎡)"],["large","대형 (85㎡~)"]];
+ const bandOf=a=>a==null?null:(a<60?"small":a<85?"medium":"large");
+ const color=deal==="trade"?TEAL:deal==="jeonse"?"#1E5FC4":"#9A6B00";
+ return (<Collapsible defaultOpen={defaultOpen}
+   title={<span style={{color}}>{DEAL_LABEL[deal]}</span>}
+   right={<span className="num" style={{fontSize:12,color:MUTED}}>{rows.length}건</span>}>
+  {rows.length?<div style={{paddingBottom:8}}>
+   {BANDS3.map(([k,label])=><BandList key={k} label={label} deal={deal} onOpen={onOpen} unit={unit}
+     rows={rows.filter(r=>bandOf(r.exclusive_area)===k)}/>)}
+  </div>:<div style={{padding:"4px 14px 12px"}}><Empty>해당 거래가 없습니다.</Empty></div>}
+ </Collapsible>);
+}
+function Price({tx,onOpen,initialGu,searches,onSave,onDelete}){
+ const unit=useUnit();
+ const [gu,setGu]=useState(initialGu||"전체"),[type,setType]=useState("전체");
+ const [sort,setSort]=useState("price");
+ useEffect(()=>{if(initialGu)setGu(initialGu);},[initialGu]);
+ const curFilters={gu,type,sort};
+ const applyFilters=f=>{setGu(f.gu||"전체");setType(f.type||"전체");setSort(f.sort||"price");};
+ const labelFor=f=>[f.gu&&f.gu!=="전체"?f.gu:"전체구",
+   f.type&&f.type!=="전체"?TYPE_LABEL[f.type]:null].filter(Boolean).join("·")||"전체 조건";
+ const pkey=t=>t.deal_amount||t.deposit||0;
+ const base=useMemo(()=>tx.filter(t=>(gu==="전체"||GU_NAME[t.lawd_cd]===gu)&&(type==="전체"||t.property_type===type))
+  .sort((a,b)=>sort==="price"?(pkey(b)-pkey(a)):(b.contract_date||"").localeCompare(a.contract_date||"")),[tx,gu,type,sort]);
+ const byDeal=d=>base.filter(t=>t.deal_type===d);
+ const Sel=({value,set,opts})=>(<select className="sel" value={value} onChange={e=>set(e.target.value)}>
+  {opts.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>);
+ return (<div style={{marginTop:6}}>
+  {searches&&searches.length>0&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:8}}>
+   {searches.map(s=>(<span key={s.id} className="tog" style={{display:"inline-flex",alignItems:"center",gap:6,padding:"6px 8px 6px 11px",fontSize:12}}>
+    <span style={{cursor:"pointer"}} onClick={()=>applyFilters(s.filters||{})}>{s.name||labelFor(s.filters||{})}</span>
+    <span style={{cursor:"pointer",color:MUTED,fontWeight:700}} onClick={()=>onDelete&&onDelete(s.id)}>×</span>
+   </span>))}
+  </div>}
+  <div className="card" style={{padding:14}}>
+   <div className="filters">
+    <Sel value={gu} set={setGu} opts={[["전체","전체 구"],...Object.values(GU_NAME).map(n=>[n,n])]}/>
+    <Sel value={type} set={setType} opts={[["전체","전체 유형"],...Object.entries(TYPE_LABEL)]}/>
+   </div>
+   <div style={{display:"flex",alignItems:"center",gap:8,marginTop:10,flexWrap:"wrap"}}>
+    <span className="num" style={{fontSize:12.5,color:MUTED}}>총 {base.length}건</span>
+    {onSave&&<button className="tog" style={{padding:"6px 11px",fontSize:12}} onClick={()=>onSave(labelFor(curFilters),curFilters)}>＋ 이 조건 저장</button>}
+    <div style={{marginLeft:"auto",display:"flex",gap:6}}>
+     <button className={"tog "+(sort==="price"?"on":"")} style={{padding:"5px 10px",fontSize:12}} onClick={()=>setSort("price")}>가격순</button>
+     <button className={"tog "+(sort==="date"?"on":"")} style={{padding:"5px 10px",fontSize:12}} onClick={()=>setSort("date")}>최신순</button>
+    </div>
+   </div>
+  </div>
+  <DealSection rows={byDeal("trade")} deal="trade" onOpen={onOpen} unit={unit} defaultOpen={true}/>
+  <DealSection rows={byDeal("jeonse")} deal="jeonse" onOpen={onOpen} unit={unit} defaultOpen={false}/>
+  <DealSection rows={byDeal("wolse")} deal="wolse" onOpen={onOpen} unit={unit} defaultOpen={false}/>
+ </div>);
+}
+
+/* ---------------- 대출 추천 (M4) ---------------- */
+const LRULES={ltv:{base:0.70,first:0.80},dsr:0.40,rate:4.0,years:30,as_of:"2025-11",region:"비규제지역(청주)"};
+const LPRODUCTS=[
+ {id:"didimdol",name:"디딤돌대출",kind:"정책",rate_min:2.65,rate_max:3.95,method:"원리금균등",limit:25000,req:"무주택·소득요건",is_sample:true},
+ {id:"bogeumjari",name:"보금자리론",kind:"정책",rate_min:3.70,rate_max:4.00,method:"원리금균등",limit:36000,req:"무주택·주택가격 6억↓",is_sample:true},
+ {id:"bank_a",name:"은행 주택담보대출 A",kind:"은행",rate_min:3.90,rate_max:5.20,method:"원리금균등",limit:50000,req:"신용·소득 심사",is_sample:true},
+ {id:"bank_b",name:"은행 주택담보대출 B",kind:"은행",rate_min:4.10,rate_max:5.60,method:"원리금/원금균등",limit:50000,req:"신용·소득 심사",is_sample:true}];
+const LDISC="공시·정책 정보 기반 참고용 추정치입니다. 실제 승인·금리·한도는 개인 신용/소득과 금융회사 심사로 달라집니다. 본 서비스는 금융자문업이 아니며, 최종 상담은 금융회사·정부 콜센터로 문의하세요.";
+function _pmt(P,rate,years){const i=rate/100/12,n=years*12;if(P<=0)return 0;if(i===0)return P/n;return P*i/(1-(1+i)**(-n));}
+function _prin(M,rate,years){const i=rate/100/12,n=years*12;if(M<=0)return 0;if(i===0)return M*n;return M*(1-(1+i)**(-n))/i;}
+const CRULES={broker:[[5000,0.006,25],[20000,0.005,80],[90000,0.004,null],[120000,0.005,null],[150000,0.006,null],[Infinity,0.007,null]],ftCredit:200,farm:0.002,edu:0.10,beopmu:50};
+function _acqRate(p){const e=p/10000;if(e<=6)return 0.01;if(e<=9)return (e*2/3-3)/100;return 0.03;}
+function _brokerFee(p){for(const [cap,rate,lim] of CRULES.broker){if(p<cap){let f=p*rate;if(lim!=null)f=Math.min(f,lim);return Math.round(f);}}return 0;}
+function purchaseCosts(p,over85,first){const ar=_acqRate(p),acq=p*ar;let cr=0;if(first&&p<=120000)cr=Math.min(acq,CRULES.ftCredit);
+ const acqA=acq-cr,edu=acq*CRULES.edu,farm=over85?p*CRULES.farm:0,taxT=acqA+edu+farm,br=_brokerFee(p),bm=CRULES.beopmu;
+ return {acq_rate:ar,acquisition_tax:Math.round(acqA),first_time_credit:Math.round(cr),edu_tax:Math.round(edu),farm_tax:Math.round(farm),over_85:over85,broker_fee:br,beopmu_estimate:bm,tax_total:Math.round(taxT),total:Math.round(taxT+br+bm)};}
+function CostRow({label,val,note}){return <div className="listrow"><span>{label}{note&&<span style={{color:"#1d6b3a",fontSize:11.5,marginLeft:6}}>{note}</span>}</span><span style={{marginLeft:"auto"}} className="num">{won(val)}</span></div>;}
+function loanLocal(inp){
+ const rate=inp.rate??LRULES.rate,years=inp.years??LRULES.years;
+ const ltvR=inp.is_first_time?LRULES.ltv.first:LRULES.ltv.base, ltv=Math.round(inp.price*ltvR);
+ const simple=!inp.consent||inp.annual_income==null;
+ let dsr=null;
+ if(!simple){const ma=inp.annual_income*LRULES.dsr-(inp.existing||0);dsr=Math.max(0,Math.round(_prin(ma/12,rate,years)));}
+ const limit=simple?ltv:Math.min(ltv,dsr),binding=(simple||limit===ltv)?"LTV":"DSR";
+ const needed=Math.max(0,Math.round(inp.price-limit)),i=rate/100/12,n=years*12,m=_pmt(limit,rate,years);
+ const sims=limit<=0?[]:[
+  {method:"원리금균등",monthly:Math.round(m),total_interest:Math.round(m*n-limit)},
+  {method:"원금균등",monthly_first:Math.round(limit/n+limit*i),monthly_last:Math.round(limit/n+(limit/n)*i),total_interest:Math.round(i*limit*(n+1)/2)},
+  {method:"만기일시",monthly:Math.round(limit*i),total_interest:Math.round(limit*i*n)}];
+ const prods=LPRODUCTS.map(p=>({...p,eligible:!(p.kind==="정책"&&!inp.is_no_house)}))
+  .sort((a,b)=>((a.kind==="정책"&&a.eligible?0:1)-(b.kind==="정책"&&b.eligible?0:1))||(a.rate_min-b.rate_min));
+ const cost=purchaseCosts(inp.price,!!inp.over_85,!!inp.is_first_time);
+ const total_cash_needed=Math.round(needed+cost.total);
+ const total_cash_gap=inp.self_capital==null?null:Math.max(0,Math.round(total_cash_needed-inp.self_capital));
+ return {mode:simple?"simple":"personalized",as_of:LRULES.as_of,region:LRULES.region,rate_pct:rate,years,
+  ltv_ratio:ltvR,ltv_amount:ltv,dsr_ratio:LRULES.dsr,dsr_amount:dsr,limit,binding,
+  self_capital:inp.self_capital??null,needed_cash:needed,
+  cash_gap:inp.self_capital==null?null:Math.max(0,Math.round(needed-inp.self_capital)),
+  costs:cost,total_cash_needed,total_cash_gap,
+  simulations:sims,products:prods,disclaimer:LDISC,stored:false};
+}
+function ConsentGate({onChoose}){
+ return (<div style={{marginTop:6}}>
+  <div className="card" style={{padding:18}}>
+   <div style={{fontWeight:800,fontSize:16}}>대출 한도 추정 — 동의 안내</div>
+   <div style={{fontSize:13,color:MUTED,lineHeight:1.7,marginTop:10}}>
+    맞춤 추정을 위해 <b>연소득·기존 부채</b> 등을 입력받습니다.<br/>
+    · 수집 항목: 매매가·보유현금·연소득·기존부채·무주택/생애최초 여부<br/>
+    · 목적: 대출 한도(LTV·DSR)·월상환 추정에만 사용<br/>
+    · 보관: <b>저장하지 않고 계산 즉시 폐기</b>(서버 미저장, 세션 계산)<br/>
+    · 제3자 제공·마케팅 이용 없음. 주민번호·계좌 등은 수집하지 않음
+   </div>
+   <div style={{display:"flex",gap:8,marginTop:16,flexWrap:"wrap"}}>
+    <button className="tog on" style={{padding:"11px 16px"}} onClick={()=>onChoose(true)}>동의하고 맞춤 추정</button>
+    <button className="tog" style={{padding:"11px 16px"}} onClick={()=>onChoose(false)}>동의 없이 간이 추정</button>
+   </div>
+   <div style={{fontSize:11.5,color:MUTED,marginTop:12}}>※ 본 결과는 참고용 추정치이며 금융자문이 아닙니다.</div>
+  </div>
+ </div>);
+}
+function LoanField({label,val,set,suf,ph}){
+ return (<label style={{display:"block"}}>
+  <div style={{fontSize:12.5,color:MUTED,marginBottom:5,fontWeight:600}}>{label}</div>
+  <div style={{display:"flex",alignItems:"center",gap:6,background:"rgba(255,255,255,.72)",border:"1px solid var(--line)",borderRadius:11,padding:"0 12px"}}>
+   <input type="number" inputMode="numeric" value={val} placeholder={ph||""} onChange={e=>set(e.target.value)}
+    style={{flex:1,minWidth:0,border:"none",background:"transparent",outline:"none",font:"inherit",fontSize:15,padding:"11px 0",color:"var(--ink)"}}/>
+   <span style={{fontSize:12.5,color:MUTED,flex:"none"}}>{suf}</span>
+  </div>
+ </label>);
+}
+function Loan({initialPrice}){
+ const saved=React.useMemo(()=>loadLoanProfile(),[]);
+ const [consent,setConsent]=useState(saved?(saved.consent?true:false):null);
+ const [price,setPrice]=useState(initialPrice!=null?initialPrice:(saved&&saved.price!=null?saved.price:30000)),[cash,setCash]=useState(saved&&saved.cash!=null?saved.cash:""),[income,setIncome]=useState(saved&&saved.income!=null?saved.income:""),[debt,setDebt]=useState(saved&&saved.debt!=null?saved.debt:"");
+ const [noHouse,setNoHouse]=useState(saved?!!saved.noHouse:true),[first,setFirst]=useState(saved?!!saved.first:false),[over85,setOver85]=useState(saved?!!saved.over85:false),[rate,setRate]=useState(saved&&saved.rate!=null?saved.rate:4.0),[years,setYears]=useState(saved&&saved.years!=null?saved.years:30);
+ const [remember,setRemember]=useState(!!saved),[hasSaved,setHasSaved]=useState(!!saved);
+ const [res,setRes]=useState(null);
+ const calc=async()=>{
+  if(remember){saveLoanProfile({consent:consent===true,price,cash,income,debt,noHouse,first,over85,rate,years});setHasSaved(true);}
+  else{clearLoanProfile();setHasSaved(false);}
+  const inp={price:+price||0,consent:consent===true,self_capital:cash===""?null:+cash,
+   annual_income:(consent===true&&income!=="")?+income:null,existing_annual_payment:debt===""?0:+debt,
+   is_no_house:noHouse,is_first_time:first,over_85:over85,rate_pct:rate,years};
+  try{const r=await fetch(`${API}/loan/estimate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(inp)}).then(x=>x.json());setRes(r);}
+  catch(e){setRes(loanLocal({price:+price||0,consent:consent===true,self_capital:cash===""?null:+cash,
+   annual_income:(consent===true&&income!=="")?+income:null,existing:debt===""?0:+debt,is_no_house:noHouse,is_first_time:first,over_85:over85,rate,years}));}
+ };
+ const forget=()=>{clearLoanProfile();setHasSaved(false);setRemember(false);};
+ if(consent===null)return <ConsentGate onChoose={setConsent}/>;
+ const priceEok=(+price)?`약 ${((+price)/10000).toFixed(2)}억` : "";
+ return (<div style={{marginTop:6}}>
+  <div style={{display:"flex",alignItems:"center",gap:8}}>
+   <span className="pill" style={{background:consent?"rgba(31,166,118,.16)":"rgba(225,120,40,.14)",color:consent?"#1d6b3a":"#A85420"}}>{consent?"맞춤 추정":"간이 추정"}</span>
+   {hasSaved&&<span className="pill" style={{background:"rgba(15,118,110,.12)",color:TEAL}}>저장된 정보 불러옴</span>}
+   <button className="tog" style={{marginLeft:"auto"}} onClick={()=>{setConsent(null);setRes(null);}}>동의 다시 선택</button>
+  </div>
+  <div className="card" style={{padding:16,marginTop:10}}>
+   <div className="grid2">
+    <LoanField label="매매가" val={price} set={setPrice} suf="만원"/>
+    <LoanField label="보유 현금(자기자본)" val={cash} set={setCash} suf="만원" ph="선택"/>
+    {consent&&<LoanField label="연소득(부부합산)" val={income} set={setIncome} suf="만원"/>}
+    {consent&&<LoanField label="기존 부채 연상환액" val={debt} set={setDebt} suf="만원/년" ph="0"/>}
+   </div>
+   {priceEok&&<div className="num" style={{fontSize:12,color:MUTED,marginTop:6}}>매매가 {priceEok}</div>}
+
+   <div style={{fontSize:12.5,color:MUTED,fontWeight:600,margin:"16px 0 6px"}}>내 조건</div>
+   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+    <button className={"tog "+(noHouse?"on":"")} onClick={()=>setNoHouse(v=>!v)}>무주택</button>
+    <button className={"tog "+(first?"on":"")} onClick={()=>setFirst(v=>!v)}>생애최초</button>
+    <button className={"tog "+(over85?"on":"")} onClick={()=>setOver85(v=>!v)}>전용 85㎡ 초과</button>
+   </div>
+
+   <div style={{marginTop:16}}>
+    <div style={{display:"flex",justifyContent:"space-between",fontSize:12.5,color:MUTED,fontWeight:600}}><span>금리</span><span className="num">{rate.toFixed(1)}%</span></div>
+    <input type="range" min="2.5" max="7" step="0.1" value={rate} onChange={e=>setRate(+e.target.value)} style={{width:"100%",accentColor:TEAL}}/>
+    <div style={{display:"flex",justifyContent:"space-between",fontSize:12.5,color:MUTED,fontWeight:600,marginTop:8}}><span>상환 기간</span><span className="num">{years}년</span></div>
+    <input type="range" min="10" max="40" step="5" value={years} onChange={e=>setYears(+e.target.value)} style={{width:"100%",accentColor:TEAL}}/>
+   </div>
+   <button onClick={calc} style={{marginTop:16,width:"100%",border:"none",background:TEAL,color:"#fff",fontWeight:800,fontSize:15,padding:"13px",borderRadius:12,cursor:"pointer"}}>한도 계산하기</button>
+   <label style={{display:"flex",alignItems:"center",gap:7,marginTop:10,fontSize:12.5,color:MUTED,cursor:"pointer"}}>
+    <input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)} style={{accentColor:TEAL,width:16,height:16}}/>
+    이 기기에 내 정보 저장(다음에 자동 입력)
+   </label>
+   <div style={{fontSize:11,color:MUTED,marginTop:6}}>
+    {remember?"내 정보는 이 기기에만 저장되고 서버로 전송되지 않습니다.":"입력값은 저장되지 않고 계산에만 쓰입니다."}
+    {hasSaved&&<span> · <span style={{color:UP,cursor:"pointer",fontWeight:700}} onClick={forget}>저장 정보 삭제</span></span>}
+   </div>
+  </div>
+  {res&&<LoanResult res={res}/>}
+ </div>);
+}
+function LoanResult({res}){
+ return (<div>
+  <Collapsible icon="loan" defaultOpen={true} title="예상 대출 한도">
+   <div style={{padding:18}}>
+   <div style={{fontSize:12,color:MUTED}}>실질 한도 (LTV·DSR 중 낮은 값)</div>
+   <div className="num" style={{fontSize:30,fontWeight:800,margin:"4px 0"}}>{eok(res.limit)}</div>
+   <div style={{fontSize:12.5,color:MUTED}}>제약: <b style={{color:INK}}>{res.binding}</b> · LTV {eok(res.ltv_amount)}({Math.round(res.ltv_ratio*100)}%) · DSR {res.dsr_amount!=null?eok(res.dsr_amount):"—(간이)"}</div>
+   <div style={{display:"flex",gap:14,marginTop:12,flexWrap:"wrap"}}>
+    <div><div style={{fontSize:12,color:MUTED}}>필요 자기자본</div><div className="num" style={{fontWeight:700}}>{eok(res.needed_cash)}</div></div>
+    {res.cash_gap!=null&&<div><div style={{fontSize:12,color:MUTED}}>현금 부족분</div><div className="num" style={{fontWeight:700,color:res.cash_gap>0?UP:"#1d6b3a"}}>{res.cash_gap>0?eok(res.cash_gap):"충족"}</div></div>}
+   </div>
+   </div>
+  </Collapsible>
+  <Collapsible icon="loan" defaultOpen={true} title="이 집을 사려면 · 총 필요현금">
+   <div style={{padding:18}}>
+   <div className="num" style={{fontSize:28,fontWeight:800}}>{eok(res.total_cash_needed)}</div>
+   <div style={{fontSize:12.5,color:MUTED,marginTop:4}}>계약금성 자기자본 {eok(res.needed_cash)} + 매수 부대비용 {won(res.costs.total)}</div>
+   {res.total_cash_gap!=null&&<div style={{marginTop:10,fontWeight:800,color:res.total_cash_gap>0?UP:"#1d6b3a"}}>
+    {res.total_cash_gap>0?`보유 현금 대비 ${eok(res.total_cash_gap)} 부족`:"보유 현금으로 충족 ✓"}</div>}
+   </div>
+  </Collapsible>
+  <Collapsible icon="doc" defaultOpen={true} title="매수 부대비용 상세">
+   <div style={{padding:"4px 14px"}}>
+   <CostRow label={`취득세 (${(res.costs.acq_rate*100).toFixed(2)}%)`} val={res.costs.acquisition_tax} note={res.costs.first_time_credit>0?`생애최초 -${res.costs.first_time_credit}만`:null}/>
+   <CostRow label="지방교육세" val={res.costs.edu_tax}/>
+   {res.costs.farm_tax>0&&<CostRow label="농어촌특별세 (85㎡↑)" val={res.costs.farm_tax}/>}
+   <CostRow label="중개보수 (상한)" val={res.costs.broker_fee}/>
+   <CostRow label="법무·등기 (예상)" val={res.costs.beopmu_estimate}/>
+   <div className="listrow" style={{fontWeight:800}}><span>부대비용 합계</span><span style={{marginLeft:"auto"}} className="num">{won(res.costs.total)}</span></div>
+   </div>
+  </Collapsible>
+  <Collapsible icon="rank" defaultOpen={true} title="월 상환액 시뮬레이션">
+   <div style={{padding:"4px 14px"}}>
+   {res.simulations.length?res.simulations.map((s,i)=>(<div key={i} className="listrow">
+    <span style={{fontWeight:600}}>{s.method}</span>
+    <span style={{marginLeft:"auto",textAlign:"right"}}>
+     <span className="num" style={{fontWeight:800}}>{s.monthly!=null?won(s.monthly)+"/월":`${won(s.monthly_first)}→${won(s.monthly_last)}`}</span>
+     <span className="num" style={{display:"block",fontSize:11.5,color:MUTED}}>총이자 {eok(s.total_interest)}</span></span>
+   </div>)):<Empty>한도가 0이라 시뮬레이션이 없습니다.</Empty>}
+   </div>
+  </Collapsible>
+  <Collapsible icon="doc" defaultOpen={true} title={<React.Fragment>상품 비교 {res.rates_live
+    ? <span className="pill" style={{background:"#E4F2E8",color:"#1d6b3a"}}>은행 실시간 공시</span>
+    : <span className="pill ex">예시</span>}</React.Fragment>}>
+   <div style={{padding:"4px 14px"}}>
+   {res.products.map((p,i)=>(<div key={i} className="listrow" style={{opacity:p.eligible?1:0.5}}>
+    <div style={{minWidth:0}}>
+     <div style={{fontWeight:600,overflow:"hidden",textOverflow:"ellipsis"}}>{p.name} <span className="pill" style={{background:p.kind==="정책"?"#E7EEF6":"#EEF1F1",color:p.kind==="정책"?"#1E5FC4":MUTED}}>{p.kind}</span> {p.is_sample&&<ExBadge/>}</div>
+     <div style={{fontSize:12,color:MUTED}}>{p.req}{p.eligible?"":" · 자격 미해당"}{p.as_of?` · 공시 ${p.as_of}`:""}</div>
+    </div>
+    <span style={{marginLeft:"auto",textAlign:"right"}}><span className="num" style={{fontWeight:700}}>{p.rate_min}~{p.rate_max}%</span>
+     <span className="num" style={{display:"block",fontSize:11.5,color:MUTED}}>{p.limit?`~${eok(p.limit)}`:p.method}</span></span>
+   </div>))}
+   </div>
+  </Collapsible>
+  <div style={{background:"#FFF6DC",color:"#7a5b00",borderRadius:12,padding:"11px 14px",fontSize:11.5,fontWeight:600,lineHeight:1.6,margin:"14px 0"}}>
+   ⓘ 기준 {res.as_of} · {res.region}. {res.disclaimer} 금리·한도는 공시·정책 변경에 따라 달라집니다.
+   {res.rates_live?" 은행 금리는 finlife 공시 실시간이며, 정책대출은 예시입니다.":" 상품 금리는 finlife 미연동 상태의 예시입니다."}
+   {" 취득세 등 부대비용은 1주택 일반과세 기준 추정이며 다주택 중과·감면 요건·국민주택채권·법무 실비는 별도입니다."}
+  </div>
+ </div>);
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
